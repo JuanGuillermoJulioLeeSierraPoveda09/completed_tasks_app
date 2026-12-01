@@ -131,5 +131,9 @@
     "iconCategoryAll": "Todos",
     "iconCategoryFood": "Comida",
     "iconCategoryLifestyle": "Estilo de vida",
-    "iconCategoryHobby": "Pasatiempos"
+    "iconCategoryHobby": "Pasatiempos",
+    "checkInTitle": "¡Qué bueno verte!",
+    "checkInBody": "Marca los hábitos que lograste evitar ayer:",
+    "checkInHint": "Los que dejes sin marcar cuentan como recaída.",
+    "startMyDay": "Empezar mi día"
 }

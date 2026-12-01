@@ -267,8 +267,10 @@ interface HabitsState {
     habitLogs: HabitLogs;
     relapseLogs: RelapseLogs;
     uncheckedLogs: UncheckedLogs;
+    lastCheckInKey?: string; 
     toggleCompletion: (habitId: string, dateKey: string) => void;
     confirmRelapse: (habitId: string, dateKey: string) => void;
+    setLastCheckIn: (dateKey: string) => void;
     createHabit: (draft: HabitDraft, dateKey: string) => Habit;
     updateHabit: (habitId: string, draft: HabitDraft, dateKey: string) => void;
     deleteHabit: (habitId: string) => void;
@@ -282,6 +284,7 @@ export const useHabitsStore = create<HabitsState>()(
             habitLogs: {},
             relapseLogs: {},
             uncheckedLogs: {},
+            lastCheckInKey: undefined,
             toggleCompletion: (habitId, dateKey) => {
                 const todayKey = formatDateKey(new Date());
                 if (dateKey > todayKey) return;
@@ -299,7 +302,9 @@ export const useHabitsStore = create<HabitsState>()(
                     return { relapseLogs: { ...s.relapseLogs, [dateKey]: [...currentRelapsed, habitId] } };
                 });
             },
-
+            setLastCheckIn: (dateKey) => {
+                set({ lastCheckInKey: dateKey });
+            },
             createHabit: (draft, dateKey) => {
                 const habit: Habit = {
                     ...draft,
@@ -374,6 +379,7 @@ export const useHabitsStore = create<HabitsState>()(
                 habitLogs: s.habitLogs,
                 relapseLogs: s.relapseLogs,
                 uncheckedLogs: s.uncheckedLogs,
+                lastCheckInKey: s.lastCheckInKey,
             }),
         }
     )
