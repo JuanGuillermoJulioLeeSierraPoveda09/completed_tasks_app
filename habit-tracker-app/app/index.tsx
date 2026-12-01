@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { useHabitsStore, formatDateKey, parseDateKey, getDayProgress as dayProgress, computeStreakStats, type HabitDraft } from '../habitsStore';
+import { useHabitsStore, formatDateKey, parseDateKey, getDayProgress as dayProgress, computeStreakStats, type HabitDraft, type Habit } from '../habitsStore';
 import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, scheduleHabitReminder, cancelHabitReminders, rescheduleAllReminders, areNotificationsEnabled, openNotificationSettings } from '../notifications';
 import NotificationPermissionModal from '../src/components/NotificationPermissionModal';
 import WeekStrip from '../src/components/WeekStrip';
@@ -19,6 +19,8 @@ import BottomBar from '../src/components/BottomBar';
 import HabitList from '../src/components/HabitList';
 import StreaksModal from '../src/components/StreaksModal';
 import RelapseModal from '../src/components/RelapseModal';
+import DailyCheckInModal from '../src/components/DailyCheckInModal';
+import { getPendingQuitHabits, getYesterdayKey } from '../src/utils/checkIn';
 import { toLocaleTag, capitalize } from '../src/utils/locale';
 import { useSettingsStore } from '../src/stores/settingsStore';
 import { getDayColumn, getDateAt, getWeekOffset, rotateWeekDays } from '../src/utils/week';
@@ -29,7 +31,7 @@ import type { ThemeColors } from '../src/theme/colors';
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-    const { colors } = useTheme();
+  const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const currentLocale = toLocaleTag(i18n.language);
   const WEEK_DAYS = useMemo(() => [t('sunday'), t('monday'), t('tuesday'), t('wednesday'), t('thursday'), t('friday'), t('saturday')], [t]);
@@ -57,6 +59,8 @@ export default function HomeScreen() {
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(() => getDayColumn(new Date(), weekStartsOn));
   const [isRelapseModalVisible, setIsRelapseModalVisible] = useState(false);
+  const [isNotificationFlowDone, setIsNotificationFlowDone] = useState(false);
+  const [checkInHabits, setCheckInHabits] = useState<Habit[]>([]);
   const [relapsingHabitId, setRelapsingHabitId] = useState<string | null>(null);
   const [isNotificationPromptVisible, setIsNotificationPromptVisible] = useState(false);
 
@@ -66,6 +70,7 @@ export default function HomeScreen() {
     ensureReminderChannel();
     shouldShowNotificationPrompt().then((show) => {
       if (show) promptTimer = setTimeout(() => setIsNotificationPromptVisible(true), 800);
+      else setIsNotificationFlowDone(true);
     });
     return () => clearTimeout(promptTimer);
   }, []);
@@ -78,18 +83,46 @@ export default function HomeScreen() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+  if (!isNotificationFlowDone) return;
+
+  const { habits, relapseLogs, uncheckedLogs, lastCheckInKey, setLastCheckIn } = useHabitsStore.getState();
+
+  if (lastCheckInKey === undefined) {
+    setLastCheckIn(todayKey);
+    return;
+  }
+  if (lastCheckInKey === todayKey) return;
+
+  const pending = getPendingQuitHabits(habits, relapseLogs, uncheckedLogs, todayKey);
+  if (pending.length === 0) {
+    setLastCheckIn(todayKey);
+    return;
+  }
+  setCheckInHabits(pending);
+}, [isNotificationFlowDone, todayKey]);
+
   const handleEnableNotifications = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setIsNotificationPromptVisible(false);
     const granted = await requestNotificationPermission();
     if (granted) rescheduleAllReminders(useHabitsStore.getState().habits);
     else snoozeNotificationPrompt();
+    setIsNotificationFlowDone(true);
   }, []);
 
   const handleNotificationPromptLater = useCallback(() => {
     snoozeNotificationPrompt();
     setIsNotificationPromptVisible(false);
+    setIsNotificationFlowDone(true);
   }, []);
+
+  const handleCheckInConfirm = useCallback((relapsedIds: string[]) => {
+  const yesterdayKey = getYesterdayKey(todayKey);
+  relapsedIds.forEach((id) => confirmRelapseInStore(id, yesterdayKey));
+  useHabitsStore.getState().setLastCheckIn(todayKey);
+  setCheckInHabits([]);
+}, [todayKey, confirmRelapseInStore]);
 
   const handleMePress = useCallback(async () => {
     const enabled = await areNotificationsEnabled();
@@ -384,6 +417,12 @@ export default function HomeScreen() {
         visible={isNotificationPromptVisible}
         onEnable={handleEnableNotifications}
         onLater={handleNotificationPromptLater}
+      />
+
+      <DailyCheckInModal
+        visible={checkInHabits.length > 0}
+        habits={checkInHabits}
+        onConfirm={handleCheckInConfirm}
       />
     </SafeAreaView>
   );
