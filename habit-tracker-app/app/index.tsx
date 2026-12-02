@@ -84,23 +84,23 @@ export default function HomeScreen() {
   }, []);
 
   useEffect(() => {
-  if (!isNotificationFlowDone) return;
+    if (!isNotificationFlowDone) return;
 
-  const { habits, relapseLogs, uncheckedLogs, lastCheckInKey, setLastCheckIn } = useHabitsStore.getState();
+    const { habits, relapseLogs, uncheckedLogs, lastCheckInKey, setLastCheckIn } = useHabitsStore.getState();
 
-  if (lastCheckInKey === undefined) {
-    setLastCheckIn(todayKey);
-    return;
-  }
-  if (lastCheckInKey === todayKey) return;
+    if (lastCheckInKey === undefined) {
+      setLastCheckIn(todayKey);
+      return;
+    }
+    if (lastCheckInKey === todayKey) return;
 
-  const pending = getPendingQuitHabits(habits, relapseLogs, uncheckedLogs, todayKey);
-  if (pending.length === 0) {
-    setLastCheckIn(todayKey);
-    return;
-  }
-  setCheckInHabits(pending);
-}, [isNotificationFlowDone, todayKey]);
+    const pending = getPendingQuitHabits(habits, relapseLogs, uncheckedLogs, todayKey);
+    if (pending.length === 0) {
+      setLastCheckIn(todayKey);
+      return;
+    }
+    setCheckInHabits(pending);
+  }, [isNotificationFlowDone, todayKey]);
 
   const handleEnableNotifications = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -118,11 +118,11 @@ export default function HomeScreen() {
   }, []);
 
   const handleCheckInConfirm = useCallback((relapsedIds: string[]) => {
-  const yesterdayKey = getYesterdayKey(todayKey);
-  relapsedIds.forEach((id) => confirmRelapseInStore(id, yesterdayKey));
-  useHabitsStore.getState().setLastCheckIn(todayKey);
-  setCheckInHabits([]);
-}, [todayKey, confirmRelapseInStore]);
+    const yesterdayKey = getYesterdayKey(todayKey);
+    relapsedIds.forEach((id) => confirmRelapseInStore(id, yesterdayKey));
+    useHabitsStore.getState().setLastCheckIn(todayKey);
+    setCheckInHabits([]);
+  }, [todayKey, confirmRelapseInStore]);
 
   const handleMePress = useCallback(async () => {
     const enabled = await areNotificationsEnabled();
