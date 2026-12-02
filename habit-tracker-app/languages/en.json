@@ -135,5 +135,6 @@
     "checkInTitle": "Welcome back",
     "checkInBody": "Check off the habits you stayed away from yesterday:",
     "checkInHint": "Unchecked habits will count as a relapse.",
-    "startMyDay": "Start my day"
+    "startMyDay": "Start my day",
+    "habitDetailsTitle": "Habit details"
 }
