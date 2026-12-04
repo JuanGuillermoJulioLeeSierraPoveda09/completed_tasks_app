@@ -27,6 +27,7 @@ const HabitList = React.memo<{
   handleToggleMenu: (habitId: string) => void;
   handleStartEdit: (habitId: string) => void;
   handleDeleteHabit: (habitId: string) => void;
+  handleOpenHabit: (habit: Habit) => void;
   handleGroupIds: (groupKey: string, ids: string[]) => void;
   openCreateForm: () => void;
 }>(({
@@ -44,6 +45,7 @@ const HabitList = React.memo<{
   handleToggleMenu,
   handleStartEdit,
   handleDeleteHabit,
+  handleOpenHabit,
   handleGroupIds,
   openCreateForm,
 }) => {
@@ -133,6 +135,7 @@ const HabitList = React.memo<{
                         onToggleMenu={handleToggleMenu}
                         onEdit={handleStartEdit}
                         onDelete={handleDeleteHabit}
+                        onOpen={handleOpenHabit}
                         index={index}
                         positioned
                         groupKey={title || 'no-time'}
@@ -182,6 +185,7 @@ const HabitList = React.memo<{
                   isCompleted={false}
                   isFailed={true}
                   onToggle={handleToggle}
+                  onOpen={handleOpenHabit}
                   displayDescription={getDisplayDescription(relapsedHabit)}
                   drag={dragCtx}
                 />

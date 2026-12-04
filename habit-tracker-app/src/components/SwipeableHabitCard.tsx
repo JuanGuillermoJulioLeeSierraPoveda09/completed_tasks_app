@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View, Dimensions, Platform, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, Dimensions, Platform, Pressable, type LayoutChangeEvent } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS, runOnUI, cancelAnimation, useAnimatedReaction, FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
@@ -12,6 +12,7 @@ import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface SwipeableHabitCardProps {
   habit: Habit;
@@ -28,6 +29,7 @@ interface SwipeableHabitCardProps {
   onToggleMenu?: (habitId: string) => void;
   onEdit?: (habitId: string) => void;
   onDelete?: (habitId: string) => void;
+  onOpen?: (habit: Habit) => void;
   index?: number;
   positioned?: boolean;
   groupKey?: string;
@@ -53,6 +55,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
   onToggleMenu,
   onEdit,
   onDelete,
+  onOpen,
   index = 0,
   positioned = false,
   groupKey = '',
@@ -229,7 +232,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
       info.value = { ...m, [id]: { g, i: old ? old.i : i, h: height } };
     })(habitId, groupKey, index, h);
   };
-    return (
+  return (
     <Animated.View
       onLayout={groupKey ? handleLayout : undefined}
       style={[
@@ -252,12 +255,14 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
       )}
 
       <GestureDetector gesture={composedGestures}>
-        <Animated.View style={[
-          cardStyles.habitCardGestural,
-          rStyle,
-          isCompleted && cardStyles.habitCardCompletedGestural,
-          isFailed && styles.habitCardFailedGestural,
-        ]}>
+        <AnimatedPressable
+          onPress={() => onOpen?.(habit)}
+          style={[
+            cardStyles.habitCardGestural,
+            rStyle,
+            isCompleted && cardStyles.habitCardCompletedGestural,
+            isFailed && styles.habitCardFailedGestural,
+          ]}>
           <View style={[
             cardStyles.iconContainerGesture,
             { backgroundColor: isCompleted ? colors.fill : (isFailed ? colors.dangerBorder : habit.color + '15') }]}>
@@ -302,7 +307,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
               )}
             </View>
           )}
-        </Animated.View>
+        </AnimatedPressable>
       </GestureDetector>
     </Animated.View>
   )
@@ -352,5 +357,5 @@ const createStyles = (colors: ThemeColors) =>
       textDecorationLine: 'line-through'
     },
   });
-  
+
 export default SwipeableHabitCard;

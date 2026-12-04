@@ -275,6 +275,19 @@ export default function HomeScreen() {
     setActiveMenuHabitId(null);
   }, []);
 
+  const handleOpenHabit = useCallback((habit: Habit) => {
+    if (isEditMode) return;
+    if (activeMenuHabitId !== null) {
+      setActiveMenuHabitId(null);
+      return;
+    }
+    if (habit.type === 'Task') {
+      handleStartEdit(habit.id);
+      return;
+    }
+    router.push(`/habit/${habit.id}`);
+  }, [isEditMode, activeMenuHabitId, handleStartEdit, router]);
+
   const handleCloseForm = useCallback(() => {
     setIsModalVisible(false);
     setEditingHabitId(null);
@@ -377,6 +390,7 @@ export default function HomeScreen() {
             handleToggleMenu={handleToggleMenu}
             handleStartEdit={handleStartEdit}
             handleDeleteHabit={handleDeleteHabit}
+            handleOpenHabit={handleOpenHabit}
             handleGroupIds={handleGroupIds}
             openCreateForm={openCreateForm}
           />
