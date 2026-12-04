@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Pressable } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -28,6 +28,7 @@ const HabitList = React.memo<{
   handleStartEdit: (habitId: string) => void;
   handleDeleteHabit: (habitId: string) => void;
   handleOpenHabit: (habit: Habit) => void;
+  handleUncheck: (habitId: string) => void;
   handleGroupIds: (groupKey: string, ids: string[]) => void;
   openCreateForm: () => void;
 }>(({
@@ -46,6 +47,7 @@ const HabitList = React.memo<{
   handleStartEdit,
   handleDeleteHabit,
   handleOpenHabit,
+  handleUncheck,
   handleGroupIds,
   openCreateForm,
 }) => {
@@ -148,11 +150,13 @@ const HabitList = React.memo<{
                 {completed.length > 0 && (
                   <View style={{ marginTop: pending.length > 0 ? 10 : 0, zIndex: completedHasMenu ? 6 : 0 }}>
                     {completed.map((habit) => (
-                      <TouchableOpacity
+                      <Pressable
                         key={`completed-${habit.id}`}
-                        onPress={() => handleToggle(habit.id)}
-                        activeOpacity={0.8}
-                        style={{ zIndex: activeMenuHabitId === habit.id ? 10 : 0 }}
+                        onPress={() => handleOpenHabit(habit)}
+                        style={({ pressed }) => ({ 
+                          zIndex: activeMenuHabitId === habit.id ? 10 : 0, 
+                          opacity: pressed ? 0.8 : 1,
+                        })}
                       >
                         <CompletedHabitCard
                           habit={habit}
@@ -162,8 +166,9 @@ const HabitList = React.memo<{
                           onToggleMenu={handleToggleMenu}
                           onEdit={handleStartEdit}
                           onDelete={handleDeleteHabit}
+                          onUncheck={handleUncheck}
                         />
-                      </TouchableOpacity>
+                      </Pressable>
                     ))}
                   </View>
                 )}

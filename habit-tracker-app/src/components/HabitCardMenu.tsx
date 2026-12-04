@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { FONTS } from '../../fonts';
@@ -12,7 +12,8 @@ const HabitCardMenu: React.FC<{
   onToggleMenu: (habitId: string) => void;
   onEdit?: (habitId: string) => void;
   onDelete?: (habitId: string) => void;
-}> = ({ habitId, isMenuOpen, onToggleMenu, onEdit, onDelete }) => {
+  onUncheck?: (habitId: string) => void;
+}> = ({ habitId, isMenuOpen, onToggleMenu, onEdit, onDelete, onUncheck }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -26,6 +27,18 @@ const HabitCardMenu: React.FC<{
       {isMenuOpen && (
         <TouchableOpacity activeOpacity={1} style={{ position: 'absolute', right: 0 }}>
           <View style={styles.inlineMenuPopup}>
+            {onUncheck && (
+              <>
+                <Pressable
+                  style={({ pressed }) => [styles.inlinePopupItem, pressed && styles.inlinePopupItemPressed]}
+                  onPress={() => onUncheck(habitId)}
+                >
+                  <Ionicons name="arrow-undo-outline" size={18} color={colors.text} />
+                  <Text style={styles.inlinePopupText}>{t('uncheck')}</Text>
+                </Pressable>
+                <View style={styles.inlinePopupDivider} />
+              </>
+            )}
             <TouchableOpacity style={styles.inlinePopupItem} onPress={() => onEdit && onEdit(habitId)}>
               <Ionicons name="pencil-outline" size={18} color={colors.text} />
               <Text style={styles.inlinePopupText}>{t('edit')}</Text>
@@ -45,8 +58,8 @@ const HabitCardMenu: React.FC<{
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     optionsButton: {
-      paddingLeft: 6,
-      marginLeft: 4,
+      paddingHorizontal: 6,
+      padding: 4,
     },
     inlineMenuPopup: {
       position: 'absolute',
@@ -71,6 +84,9 @@ const createStyles = (colors: ThemeColors) =>
       paddingVertical: 10,
       paddingHorizontal: 14,
       gap: 12,
+    },
+    inlinePopupItemPressed: {
+      opacity: 0.2,
     },
     inlinePopupText: {
       fontSize: 15,

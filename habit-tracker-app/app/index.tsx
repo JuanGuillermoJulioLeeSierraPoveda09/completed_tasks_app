@@ -4,7 +4,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useHabitsStore, formatDateKey, parseDateKey, getDayProgress as dayProgress, computeStreakStats, type HabitDraft, type Habit } from '../habitsStore';
 import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, scheduleHabitReminder, cancelHabitReminders, rescheduleAllReminders, areNotificationsEnabled, openNotificationSettings } from '../notifications';
@@ -275,6 +275,13 @@ export default function HomeScreen() {
     setActiveMenuHabitId(null);
   }, []);
 
+  const isOpeningDetailRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      isOpeningDetailRef.current = false;
+    }, [])
+  );
+
   const handleOpenHabit = useCallback((habit: Habit) => {
     if (isEditMode) return;
     if (activeMenuHabitId !== null) {
@@ -285,8 +292,15 @@ export default function HomeScreen() {
       handleStartEdit(habit.id);
       return;
     }
+    if (isOpeningDetailRef.current) return;
+    isOpeningDetailRef.current = true;
     router.push(`/habit/${habit.id}`);
   }, [isEditMode, activeMenuHabitId, handleStartEdit, router]);
+
+  const handleUncheck = useCallback((habitId: string) => {
+    handleToggle(habitId);
+    setActiveMenuHabitId(null);
+  }, [ handleToggle]);
 
   const handleCloseForm = useCallback(() => {
     setIsModalVisible(false);
@@ -391,6 +405,7 @@ export default function HomeScreen() {
             handleStartEdit={handleStartEdit}
             handleDeleteHabit={handleDeleteHabit}
             handleOpenHabit={handleOpenHabit}
+            handleUncheck={handleUncheck}
             handleGroupIds={handleGroupIds}
             openCreateForm={openCreateForm}
           />

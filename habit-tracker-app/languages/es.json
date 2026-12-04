@@ -136,5 +136,6 @@
     "checkInBody": "Marca los hábitos que lograste evitar ayer:",
     "checkInHint": "Los que dejes sin marcar cuentan como recaída.",
     "startMyDay": "Empezar mi día",
-    "habitDetailsTitle": "Detalles del hábito"
+    "habitDetailsTitle": "Detalles del hábito",
+    "uncheck": "Desmarcar"
 }

@@ -28,7 +28,9 @@ export default function RootLayout() {
                     animation: 'slide_from_right',
                     contentStyle: { backgroundColor: colors.background },
                 }}
-            />
+            >
+                <Stack.Screen name="habit/[id]" options={{ animation: 'slide_from_bottom'}} />
+            </Stack>
         </GestureHandlerRootView>
     );
 }

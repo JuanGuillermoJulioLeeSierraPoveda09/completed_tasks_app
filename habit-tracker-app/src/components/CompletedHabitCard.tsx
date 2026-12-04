@@ -14,7 +14,8 @@ const CompletedHabitCard = React.memo<{
   onToggleMenu: (habitId: string) => void;
   onEdit: (habitId: string) => void;
   onDelete: (habitId: string) => void;
-}>(({ habit, displayDescription, streak, isMenuOpen, onToggleMenu, onEdit, onDelete }) => {
+  onUncheck: (habitId: string) => void;
+}>(({ habit, displayDescription, streak, isMenuOpen, onToggleMenu, onEdit, onDelete, onUncheck }) => {
   const { colors } = useTheme();
   const cardStyles = useMemo(() => createCardStyles(colors), [colors]);
 
@@ -41,6 +42,7 @@ const CompletedHabitCard = React.memo<{
             onToggleMenu={onToggleMenu}
             onEdit={onEdit}
             onDelete={onDelete}
+            onUncheck={onUncheck}
           />
         </View>
       </View>
