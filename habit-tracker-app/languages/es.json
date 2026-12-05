@@ -141,5 +141,11 @@
     "and": "y",
     "currentStreakTitle": "Racha actual",
     "bestStreakTitle": "Mejor racha",
-    "scoreTitle": "Puntaje"
+    "scoreTitle": "Constancia",
+    "scoreInfoWhat": "Mide qué tan constante eres con este hábito.",
+    "scoreInfoHow": "Sube cada día que lo cumples y baja un poco más cada día que fallas. Los días que no tocan no cuentan.",
+    "scoreInfoRemaining": "Te faltan {{count}} días cumplidos para llegar al 100 %",
+    "scoreInfoRemainingOne": "Te falta 1 día cumplido para llegar al 100 %",
+    "scoreInfoAtMax": "Estás en tu máxima constancia. ¡Sigue así!",
+    "gotIt": "Entendido"
 }

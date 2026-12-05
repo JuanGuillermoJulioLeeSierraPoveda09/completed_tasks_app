@@ -78,16 +78,21 @@ const getScoreN = (habit: Habit): number => {
     return 30;
 };
 
+export type HabitScore = {
+    percent: number;
+    daysToMax: number;
+};
+
 export const getHabitScore = (
     habit: Habit,
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
     uncheckedLogs: UncheckedLogs,
     todayKey: string
-): number => {
-    if (!habit.createdAt) return 0;
+): HabitScore => {
     const N = getScoreN(habit);
     const maxPoints = 5 * N;
+    if (!habit.createdAt) return { percent: 0, daysToMax: N };
     let points = 0;
 
     for (let key = habit.createdAt; key <= todayKey; key = shiftKey(key, 1)) {
@@ -96,6 +101,7 @@ export const getHabitScore = (
         else if (status === 'missed') points = Math.max(0, points - 6);
     }
 
-    if (points === maxPoints) return 100;
-    return Math.min(99, Math.round((points * 20) / N));
+    const daysToMax = Math.ceil((maxPoints - points) / 5);
+    if (points === maxPoints) return { percent: 100, daysToMax };
+    return { percent: Math.min(99, Math.round((points * 20) / N)), daysToMax };
 };

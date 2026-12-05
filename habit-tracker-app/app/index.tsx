@@ -4,7 +4,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useHabitsStore, formatDateKey, parseDateKey, getDayProgress as dayProgress, computeStreakStats, type HabitDraft, type Habit } from '../habitsStore';
 import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, cancelHabitReminders, rescheduleAllReminders, areNotificationsEnabled, openNotificationSettings } from '../notifications';
@@ -329,6 +329,13 @@ export default function HomeScreen() {
     setIsStreaksModalVisible(false);
     setActiveMenuHabitId(null);
   }, [weekStartsOn]);
+
+  const { date: dateParam } = useLocalSearchParams<{ date?: string }>();
+  useEffect(() => {
+    if (!dateParam) return;
+    handleSelectedCalendarDay(parseDateKey(dateParam));
+    router.setParams({ date: undefined });
+  }, [dateParam, handleSelectedCalendarDay, router]);
 
   const handleStreakPress = useCallback(() => {
     setIsStreaksModalVisible(true);

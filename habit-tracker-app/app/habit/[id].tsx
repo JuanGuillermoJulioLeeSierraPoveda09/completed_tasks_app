@@ -17,7 +17,7 @@ import { rotateWeekDays } from '../../src/utils/week';
 import MonthCalendar from '../../src/components/MonthCalendar';
 import HabitFormModal from '../../src/components/HabitFormModal';
 import { saveHabitDraft } from '../../src/utils/saveHabit';
-
+import ScoreInfoModal from '../../src/components/ScoreInfoModal';
 
 export default function HabitDetailScreen() {
     const { t, i18n } = useTranslation();
@@ -87,6 +87,14 @@ export default function HabitDetailScreen() {
         if (draft.type === 'Task') router.back();
     }, [habit, todayKey]);
 
+    const [isScoreInfoVisible, setIsScoreInfoVisible] = useState(false);
+    const openScoreInfo = useCallback(() => setIsScoreInfoVisible(true), []);
+    const closeScoreInfo = useCallback(() => setIsScoreInfoVisible(false), []);
+
+    const handleSelectDate = useCallback((date: Date) => {
+        router.dismissTo({ pathname: '/', params: { date: formatDateKey(date) } });
+    }, []);
+
     const quoteIndex = habit ? getQuitQuoteIndex(habit, todayKey) : null;
     const description = quoteIndex === null ? habit?.description : t(QUIT_QUOTE_KEYS[quoteIndex]);
 
@@ -97,18 +105,21 @@ export default function HabitDetailScreen() {
                 value: String(stats.streaks.current),
                 label: t('currentStreakTitle'),
                 isRecord: stats.streaks.current > 0 && stats.streaks.current === stats.streaks.best,
+                onPress: undefined,
             },
             {
                 key: 'best',
                 value: String(stats.streaks.best),
                 label: t('bestStreakTitle'),
                 isRecord: stats.streaks.best > 0,
+                onPress: undefined,
             },
             {
                 key: 'score',
-                value: `${stats.score}%`,
+                value: `${stats.score.percent}%`,
                 label: t('scoreTitle'),
                 isRecord: false,
+                onPress: openScoreInfo,
             },
         ]
         : [];
@@ -165,12 +176,26 @@ export default function HabitDetailScreen() {
 
                     <View style={styles.statsRow}>
                         {statCards.map((card) => (
-                            <View key={card.key} style={styles.statCard}>
+                            <Pressable
+                                key={card.key}
+                                onPress={card.onPress}
+                                disabled={!card.onPress}
+                                accessibilityRole={card.onPress ? 'button' : undefined}
+                                style={({ pressed }) => [styles.statCard, pressed && styles.statCardPressed]}
+                            >
+                                {card.onPress ? (
+                                    <Ionicons
+                                        name="information-circle-outline"
+                                        size={16}
+                                        color={colors.textMuted}
+                                        style={styles.statInfoIcon}
+                                    />
+                                ) : null}
                                 <Text style={[styles.statValue, card.isRecord && styles.statValueRecord]}>
                                     {card.value}
                                 </Text>
                                 <Text style={styles.statLabel}>{card.label}</Text>
-                            </View>
+                            </Pressable>
                         ))}
                     </View>
 
@@ -181,6 +206,7 @@ export default function HabitDetailScreen() {
                             locale={localeTag}
                             todayKey={todayKey}
                             getDayColor={getDayColor}
+                            onSelectDate={handleSelectDate}
                         />
                     </View>
                 </ScrollView>
@@ -192,6 +218,14 @@ export default function HabitDetailScreen() {
                     habit={habit}
                     onClose={handleCloseForm}
                     onSave={handleSaveEdit}
+                />
+            )}
+            {stats && (
+                <ScoreInfoModal
+                    visible={isScoreInfoVisible}
+                    percent={stats.score.percent}
+                    daysToMax={stats.score.daysToMax}
+                    onClose={closeScoreInfo}
                 />
             )}
         </>
@@ -253,6 +287,14 @@ const createStyles = (colors: ThemeColors) =>
             alignItems: 'center',
             justifyContent: 'center',
             paddingBottom: 4,
+        },
+        statCardPressed: {
+            opacity: 0.7,
+        },
+        statInfoIcon: {
+            position: 'absolute',
+            top: 8,
+            right: 8,
         },
         statValue: {
             fontFamily: FONTS.extraBold,
