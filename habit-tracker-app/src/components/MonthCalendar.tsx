@@ -60,17 +60,26 @@ interface MonthPageProps {
   width: number;
   cellWidth: number;
   todayKey: string;
-  getDayProgress: (date: Date) => DayProgress;
-  onSelectDate: (date: Date) => void;
+  getDayProgress?: (date: Date) => DayProgress;
+  getDayColor?: (date: Date) => string;
+  onSelectDate?: (date: Date) => void;
 }
 
-const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey, getDayProgress, onSelectDate }: MonthPageProps) => {
+const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey, getDayProgress, getDayColor, onSelectDate }: MonthPageProps) => {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const cells = getMonthCells(monthOffset, weekStartsOn, todayKey);
   const gridHeight = useRef(0);
+
+  const getDotColor = (date: Date, dateKey: string, isCurrentMonth: boolean) => {
+    if (!isCurrentMonth) return 'transparent';
+    if (getDayColor) return getDayColor(date);
+    if (getDayProgress) return statusColor(getCachedProgress(getDayProgress, date, dateKey, todayKey), colors);
+    return 'transparent';
+  };
+
   const handlePress = (e: GestureResponderEvent) => {
-    if (gridHeight.current === 0 || cellWidth === 0) return;
+    if (!onSelectDate || gridHeight.current === 0 || cellWidth === 0) return;
     const { locationX, locationY } = e.nativeEvent;
     const column = Math.min(Math.max(Math.floor(locationX / cellWidth), 0), DAYS_PER_ROW - 1);
     const row = Math.min(Math.max(Math.floor(locationY / (gridHeight.current / ROWS_PER_MONTH)), 0), ROWS_PER_MONTH - 1);
@@ -91,7 +100,7 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
               <View
                 style={[
                   styles.statusDot,
-                  { backgroundColor: isCurrentMonth ? statusColor(getCachedProgress(getDayProgress, date, dateKey, todayKey), colors) : 'transparent' },
+                  { backgroundColor: getDotColor(date, dateKey, isCurrentMonth) },
                 ]}
               />
             </View>
@@ -107,11 +116,12 @@ interface MonthCalendarProps {
   weekStartsOn: WeekStart;
   locale: string;
   todayKey: string;
-  getDayProgress: (date: Date) => DayProgress;
-  onSelectDate: (date: Date) => void;
+  getDayProgress?: (date: Date) => DayProgress;
+  getDayColor?: (date: Date) => string;
+  onSelectDate?: (date: Date) => void;
 }
 
-function MonthCalendar({ weekDayLabels, weekStartsOn, locale, todayKey, getDayProgress, onSelectDate }: MonthCalendarProps) {
+function MonthCalendar({ weekDayLabels, weekStartsOn, locale, todayKey, getDayProgress, getDayColor, onSelectDate }: MonthCalendarProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [width, setWidth] = useState(0);
@@ -189,6 +199,7 @@ function MonthCalendar({ weekDayLabels, weekStartsOn, locale, todayKey, getDayPr
               cellWidth={cellWidth}
               todayKey={todayKey}
               getDayProgress={getDayProgress}
+              getDayColor={getDayColor}
               onSelectDate={onSelectDate}
             />
           )}

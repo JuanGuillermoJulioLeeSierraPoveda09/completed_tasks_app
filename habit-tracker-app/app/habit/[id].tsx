@@ -1,18 +1,20 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
-import { useHabitsStore, getQuitQuoteIndex } from "../../habitsStore";
+import { useHabitsStore, getQuitQuoteIndex, formatDateKey } from "../../habitsStore";
 import { useTheme } from "../../src/theme/useTheme";
 import type { ThemeColors } from "../../src/theme/colors";
 import { FONTS } from "../../fonts";
 import { useTodayKey } from "../../src/hooks/useTodayKey";
 import { useSettingsStore } from "../../src/stores/settingsStore";
-import { getHabitStreaks, getHabitScore } from "../../src/utils/habitStats";
+import { getHabitStreaks, getHabitScore, getHabitDayStatus } from "../../src/utils/habitStats";
 import { formatWeekDaysLong, formatMonthDaysDisplay } from "../../src/utils/frequency";
 import { toLocaleTag } from "../../src/utils/locale";
 import { QUIT_QUOTE_KEYS } from "../../src/constants/quitQuotes";
+import { rotateWeekDays } from '../../src/utils/week';
+import MonthCalendar from '../../src/components/MonthCalendar';
 
 export default function HabitDetailScreen() {
     const { t, i18n } = useTranslation();
@@ -48,6 +50,22 @@ export default function HabitDetailScreen() {
         if (habit.selectedMonthDays) return formatMonthDaysDisplay(habit.selectedMonthDays, t);
         return t('everyday');
     }, [habit, localeTag, weekStartsOn, t]);
+
+    const weekDayLabels = useMemo(
+        () => rotateWeekDays(
+            [t('sunday'), t('monday'), t('tuesday'), t('wednesday'), t('thursday'), t('friday'), t('saturday'),],
+            weekStartsOn
+        ),
+        [t, weekStartsOn]
+    );
+
+    const getDayColor = useCallback((date: Date) => {
+        if (!habit) return 'transparent';
+        const status = getHabitDayStatus(habit, formatDateKey(date), habitLogs, relapseLogs, uncheckedLogs, todayKey);
+        if (status === 'done') return colors.primary;
+        if (status === 'missed') return colors.danger;
+        return 'transparent';
+    }, [habit, habitLogs, relapseLogs, uncheckedLogs, todayKey, colors]);
 
     const quoteIndex = habit ? getQuitQuoteIndex(habit, todayKey) : null;
     const description = quoteIndex === null ? habit?.description : t(QUIT_QUOTE_KEYS[quoteIndex]);
@@ -100,16 +118,27 @@ export default function HabitDetailScreen() {
             />
             {habit && (
                 <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-                    <View style={[styles.iconBox, { backgroundColor: habit.color + '15' }]}>
-                        <Ionicons
-                            name={habit.icon as keyof typeof Ionicons.glyphMap}
-                            size={34}
-                            color={habit.color}
-                        />
+                    <View style={styles.heroGroup}>
+                        <View style={[styles.iconBox, { backgroundColor: habit.color + '15' }]}>
+                            <Ionicons
+                                name={habit.icon as keyof typeof Ionicons.glyphMap}
+                                size={34}
+                                color={habit.color}
+                            />
+                        </View>
+                        <Text style={styles.title}>{habit.title}</Text>
+                        {description ? (
+                            <View style={styles.descriptionRow}>
+                                <Ionicons
+                                    name={habit.type === 'Quit a habit' ? 'chatbubble-ellipses-outline' : 'document-text-outline'}
+                                    size={16}
+                                    color={colors.textSecondary}
+                                    style={styles.descriptionIcon}
+                                />
+                                <Text style={styles.description}>{description}</Text>
+                            </View>
+                        ) : null}
                     </View>
-
-                    <Text style={styles.title}>{habit.title}</Text>
-
                     <View style={styles.daysPill}>
                         <Text style={styles.daysText}>{daysText}</Text>
                     </View>
@@ -125,7 +154,15 @@ export default function HabitDetailScreen() {
                         ))}
                     </View>
 
-                    {description ? <Text style={styles.description}>{description}</Text> : null}
+                    <View style={styles.calendarCard}>
+                        <MonthCalendar
+                            weekDayLabels={weekDayLabels}
+                            weekStartsOn={weekStartsOn}
+                            locale={localeTag}
+                            todayKey={todayKey}
+                            getDayColor={getDayColor}
+                        />
+                    </View>
                 </ScrollView>
             )}
         </>
@@ -151,6 +188,7 @@ const createStyles = (colors: ThemeColors) =>
             borderRadius: 16,
             alignItems: 'center',
             justifyContent: 'center',
+            marginBottom: 2,
         },
         title: {
             fontFamily: FONTS.extraBold,
@@ -176,19 +214,16 @@ const createStyles = (colors: ThemeColors) =>
             alignSelf: 'stretch',
             flexDirection: 'row',
             gap: 10,
-            marginTop: 4,
         },
         statCard: {
             flex: 1,
-            aspectRatio: 1,
             backgroundColor: colors.surfaceMuted,
             borderWidth: 1,
             borderColor: colors.border,
             borderRadius: 18,
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 4,
-            padding: 6,
+            paddingBottom: 4,
         },
         statValue: {
             fontFamily: FONTS.extraBold,
@@ -205,17 +240,34 @@ const createStyles = (colors: ThemeColors) =>
             color: colors.textSecondary,
             textAlign: 'center',
         },
+        heroGroup: {
+            alignSelf: 'stretch',
+            alignItems: 'center',
+            gap: 4,
+        },
+        descriptionRow: {
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: 6,
+            paddingHorizontal: 8,
+        },
+        descriptionIcon: {
+            marginTop: 2,
+        },
         description: {
+            flexShrink: 1,
             fontFamily: FONTS.regular,
             fontSize: 14,
-            lineHeight: 21,
-            color: colors.text,
-            textAlign: 'center',
-            marginHorizontal: 8,
+            lineHeight: 20,
+            color: colors.textSecondary,
         },
-        placeholder: {
-            fontFamily: FONTS.extraBold,
-            fontSize: 21,
-            color: colors.text,
+        calendarCard: {
+            alignSelf: 'stretch',
+            backgroundColor: colors.surfaceMuted,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 16,
+            paddingVertical: 12,
+            paddingHorizontal: 10,
         },
     });
