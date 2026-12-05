@@ -16,3 +16,11 @@ export const triggerButtonHaptics = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }
 };
+
+export const triggerSaveHaptics = () => {
+  if (Platform.OS === 'android'){
+    Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
+  } else {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  }
+};

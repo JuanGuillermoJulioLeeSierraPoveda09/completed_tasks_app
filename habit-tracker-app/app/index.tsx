@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { StyleSheet, View, Platform, Alert, AppState } from 'react-native';
+import { StyleSheet, View, Alert, AppState } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useHabitsStore, formatDateKey, parseDateKey, getDayProgress as dayProgress, computeStreakStats, type HabitDraft, type Habit } from '../habitsStore';
-import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, scheduleHabitReminder, cancelHabitReminders, rescheduleAllReminders, areNotificationsEnabled, openNotificationSettings } from '../notifications';
+import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, cancelHabitReminders, rescheduleAllReminders, areNotificationsEnabled, openNotificationSettings } from '../notifications';
 import NotificationPermissionModal from '../src/components/NotificationPermissionModal';
 import WeekStrip from '../src/components/WeekStrip';
 import { triggerHaptic, triggerButtonHaptics } from '../src/utils/haptics';
@@ -27,6 +27,7 @@ import { getDayColumn, getDateAt, getWeekOffset, rotateWeekDays } from '../src/u
 import { useTodayKey } from '../src/hooks/useTodayKey';
 import { useTheme } from '../src/theme/useTheme';
 import type { ThemeColors } from '../src/theme/colors';
+import { saveHabitDraft } from '../src/utils/saveHabit';
 
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
@@ -52,8 +53,6 @@ export default function HomeScreen() {
   const uncheckedLogs = useHabitsStore((s) => s.uncheckedLogs);
   const toggleCompletion = useHabitsStore((s) => s.toggleCompletion);
   const confirmRelapseInStore = useHabitsStore((s) => s.confirmRelapse);
-  const createHabit = useHabitsStore((s) => s.createHabit);
-  const updateHabit = useHabitsStore((s) => s.updateHabit);
   const deleteHabit = useHabitsStore((s) => s.deleteHabit);
   const reorderHabit = useHabitsStore((s) => s.reorderHabit);
   const [weekOffset, setWeekOffset] = useState<number>(0);
@@ -309,23 +308,12 @@ export default function HomeScreen() {
 
   const handleSaveHabit = useCallback(
     (draft: HabitDraft) => {
-      let savedHabitId = editingHabitId;
-      if (editingHabitId) {
-        updateHabit(editingHabitId, draft, activeDateKey);
-      } else {
-        savedHabitId = createHabit(draft, activeDateKey).id;
-      }
-      if (savedHabitId) scheduleHabitReminder(savedHabitId, draft);
+      saveHabitDraft(draft, activeDateKey, editingHabitId);
       setIsModalVisible(false);
       setEditingHabitId(null);
       setActiveMenuHabitId(null);
-      if (Platform.OS === 'android') {
-        Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
-      } else {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      }
     },
-    [editingHabitId, activeDateKey, createHabit, updateHabit]
+    [editingHabitId, activeDateKey]
   );
 
   const handleSelectWeekDay = useCallback((index: number) => {

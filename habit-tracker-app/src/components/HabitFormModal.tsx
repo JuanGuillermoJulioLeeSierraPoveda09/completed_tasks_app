@@ -399,7 +399,7 @@ const HabitFormBody: React.FC<{
 
         <View style={styles.createHabitFooter}>
           <TouchableOpacity style={[styles.saveHabitButton, { backgroundColor: form.color }]} onPress={handleSave}>
-            <Text style={styles.saveButtonText}>{t('saveHabit')}</Text>
+            <Text style={styles.saveButtonText}>{habit ? t('edit') : t('saveHabit')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -619,7 +619,7 @@ const HabitFormModal = React.memo<{
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    saveButtonText: { color: colors.onPrimary, fontFamily: FONTS.semiBold },
+    saveButtonText: { color: colors.onPrimary, fontSize: 15, fontFamily: FONTS.bold },
     createHabitModalContainer: {
       flex: 1,
       backgroundColor: colors.surface,

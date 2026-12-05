@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Ionicons } from "@expo/vector-icons";
-import { useHabitsStore, getQuitQuoteIndex, formatDateKey } from "../../habitsStore";
+import { useHabitsStore, getQuitQuoteIndex, formatDateKey, type HabitDraft } from '../../habitsStore';
 import { useTheme } from "../../src/theme/useTheme";
 import type { ThemeColors } from "../../src/theme/colors";
 import { FONTS } from "../../fonts";
@@ -15,6 +15,9 @@ import { toLocaleTag } from "../../src/utils/locale";
 import { QUIT_QUOTE_KEYS } from "../../src/constants/quitQuotes";
 import { rotateWeekDays } from '../../src/utils/week';
 import MonthCalendar from '../../src/components/MonthCalendar';
+import HabitFormModal from '../../src/components/HabitFormModal';
+import { saveHabitDraft } from '../../src/utils/saveHabit';
+
 
 export default function HabitDetailScreen() {
     const { t, i18n } = useTranslation();
@@ -67,6 +70,23 @@ export default function HabitDetailScreen() {
         return 'transparent';
     }, [habit, habitLogs, relapseLogs, uncheckedLogs, todayKey, colors]);
 
+    const [isFormVisible, setIsFormVisible] = useState(false);
+    const [formSession, setFormSession] = useState(0);
+
+    const openEditForm = useCallback(() => {
+        setFormSession((n) => n + 1);
+        setIsFormVisible(true);
+    }, []);
+
+    const handleCloseForm = useCallback(() => setIsFormVisible(false), []);
+
+    const handleSaveEdit = useCallback((draft: HabitDraft) => {
+        if (!habit) return;
+        saveHabitDraft(draft, todayKey, habit.id);
+        setIsFormVisible(false);
+        if (draft.type === 'Task') router.back();
+    }, [habit, todayKey]);
+
     const quoteIndex = habit ? getQuitQuoteIndex(habit, todayKey) : null;
     const description = quoteIndex === null ? habit?.description : t(QUIT_QUOTE_KEYS[quoteIndex]);
 
@@ -106,7 +126,7 @@ export default function HabitDetailScreen() {
                     headerTitleStyle: { fontFamily: FONTS.bold },
                     headerRight: () => (
                         <Pressable
-                            onPress={() => { }}
+                            onPress={openEditForm}
                             hitSlop={10}
                             accessibilityRole="button"
                             accessibilityLabel={t('edit')}
@@ -164,6 +184,15 @@ export default function HabitDetailScreen() {
                         />
                     </View>
                 </ScrollView>
+            )}
+            {habit && (
+                <HabitFormModal
+                    visible={isFormVisible}
+                    sessionKey={formSession}
+                    habit={habit}
+                    onClose={handleCloseForm}
+                    onSave={handleSaveEdit}
+                />
             )}
         </>
     );
