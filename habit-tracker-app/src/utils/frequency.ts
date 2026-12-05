@@ -1,3 +1,7 @@
+import type { WeekStart } from "../stores/settingsStore";
+import { rotateWeekDays } from "./week";
+import { capitalize } from "./locale";
+
 export type TFn = (key: string) => string;
 export type FrequencyType = 'days_of_week' | 'days_of_month' | 'some_days';
 export const everyWeekDay = () => [true, true, true, true, true, true, true];
@@ -80,4 +84,36 @@ export const describeWeekDays = (daysArr: boolean[], t: TFn): string => {
     .map((isSelected, index) => (isSelected ? dayNames[index] : null))
     .filter(Boolean)
     .join(', ');
+};
+
+const ALL_WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+const getWeekDayName = (dayIndex: number, localeTag: string): string => {
+  const date = new Date(2026, 10, 1 + dayIndex);
+  return capitalize(date.toLocaleDateString(localeTag, { weekday: 'long'}), localeTag);
+};
+
+export const formatWeekDaysLong = (
+  days: boolean[],
+  localeTag: string,
+  weekStartsOn: WeekStart,
+  t: TFn
+): string => {
+  const weekOrder = rotateWeekDays(ALL_WEEK_DAYS, weekStartsOn);
+  const selected = weekOrder.filter((i) => days[i]);
+  const count = selected.length;
+  if (count === 0) return t('selectAtLeast1Day');
+  if (count === 7) return t('everyday');
+
+  const firstPosition = weekOrder.indexOf(selected[0]);
+  const lastPosition = weekOrder.indexOf(selected[count - 1]);
+  const isConsecutive = lastPosition - firstPosition + 1 === count;
+
+  if (isConsecutive && count >= 5) {
+    return `${t('from')} ${getWeekDayName(selected[0], localeTag)} ${t('to')} ${getWeekDayName(selected[count - 1], localeTag)}`;
+  }
+
+  const names = selected.map((i) => getWeekDayName(i, localeTag));
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} ${t('and')} ${names[names.length - 1]}`;
 };

@@ -137,5 +137,6 @@
     "checkInHint": "Los que dejes sin marcar cuentan como recaída.",
     "startMyDay": "Empezar mi día",
     "habitDetailsTitle": "Detalles del hábito",
-    "uncheck": "Desmarcar"
+    "uncheck": "Desmarcar",
+    "and": "y"
 }

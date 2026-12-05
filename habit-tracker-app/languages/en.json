@@ -137,5 +137,6 @@
     "checkInHint": "Unchecked habits will count as a relapse.",
     "startMyDay": "Start my day",
     "habitDetailsTitle": "Habit details",
-    "uncheck": "Uncheck"
+    "uncheck": "Uncheck",
+    "and": "and"
 }

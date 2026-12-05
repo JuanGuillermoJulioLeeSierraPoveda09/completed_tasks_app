@@ -11,6 +11,7 @@ import CompletedHabitCard from './CompletedHabitCard';
 import PendingGroupList from './PendingGroupList';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
+import { QUIT_QUOTE_KEYS } from '../constants/quitQuotes';
 
 const HabitList = React.memo<{
   activeDate: Date;
@@ -58,20 +59,12 @@ const HabitList = React.memo<{
   const habitLogs = useHabitsStore((s) => s.habitLogs);
   const relapseLogs = useHabitsStore((s) => s.relapseLogs);
   const uncheckedLogs = useHabitsStore((s) => s.uncheckedLogs);
-  const QUIT_QUOTES_KEYS = useMemo(() => [
-    t('youCanDoItSoldier'),
-    t('stayStrongOneDayAtATime'),
-    t('focusOnYourProgressNotOnPerfection'),
-    t('everySecondIsAVictory'),
-    t('youAreStrongerThanYourUrges'),
-    t('keepGoingYoureDoingGreat')
-  ], [t]);
   const visibleHabits = useMemo(() => habitsForDate(habits, activeDate), [habits, activeDate]);
   const getQuitStreak = (habit: Habit) => computeQuitStreak(habit, habitLogs, relapseLogs, uncheckedLogs, activeDate);
 
   const getDisplayDescription = (habit: Habit) => {
     const quoteIndex = getQuitQuoteIndex(habit, activeDateKey);
-    return quoteIndex === null ? habit.description : QUIT_QUOTES_KEYS[quoteIndex];
+    return quoteIndex === null ? habit.description : t(QUIT_QUOTE_KEYS[quoteIndex]);
   };
 
   return (
@@ -156,7 +149,7 @@ const HabitList = React.memo<{
                         style={({ pressed }) => ({ 
                           zIndex: activeMenuHabitId === habit.id ? 10 : 0, 
                           opacity: pressed ? 0.8 : 1,
-                        })}
+                        })  }
                       >
                         <CompletedHabitCard
                           habit={habit}
