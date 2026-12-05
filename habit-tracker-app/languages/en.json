@@ -138,5 +138,8 @@
     "startMyDay": "Start my day",
     "habitDetailsTitle": "Habit details",
     "uncheck": "Uncheck",
-    "and": "and"
+    "and": "and",
+    "currentStreakTitle": "Current streak",
+    "bestStreakTitle": "Best streak",
+    "scoreTitle": "Score"
 }

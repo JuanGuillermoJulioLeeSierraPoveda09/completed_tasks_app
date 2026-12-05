@@ -138,5 +138,8 @@
     "startMyDay": "Empezar mi día",
     "habitDetailsTitle": "Detalles del hábito",
     "uncheck": "Desmarcar",
-    "and": "y"
+    "and": "y",
+    "currentStreakTitle": "Racha actual",
+    "bestStreakTitle": "Mejor racha",
+    "scoreTitle": "Puntaje"
 }
