@@ -2,7 +2,7 @@ import { Linking, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { createMMKV } from 'react-native-mmkv';
 import i18n from './i18n';
-import { parseDateKey } from './habitsStore';
+import { getMonthDaysIn, parseDateKey } from './habitsStore';
 import type { Habit, HabitDraft, HabitReminder } from './habitsStore';
 import { useSettingsStore, REMINDER_SLOTS, type ReminderSlot } from './src/stores/settingsStore';
 
@@ -80,6 +80,34 @@ export async function cancelHabitReminders(habitId: string) {
     await Promise.all(HabitReminders.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
 }
 
+// Days 1-28 exist in every month, so a repeating MONTHLY trigger is enough.
+const DAYS_IN_EVERY_MONTH = 28;
+// Days 29-31 fall on the month's last day when the month doesn't have them, which a
+// repeating trigger can't express. Those get one-off dates for the next few months;
+// rescheduleAllReminders runs every time the app opens, so they keep being refilled.
+// Kept small because iOS only keeps 64 pending notifications per app.
+const MONTHS_AHEAD = 3;
+
+export function getMonthEndReminderDates(monthDays: number[], hour: number, minute: number, now: Date): Date[] {
+    const longDays = monthDays.filter((day) => day > DAYS_IN_EVERY_MONTH);
+    const shortDays = monthDays.filter((day) => day <= DAYS_IN_EVERY_MONTH);
+    if (longDays.length === 0) return [];
+
+    const dates: Date[] = [];
+    for (let i = 0; i < MONTHS_AHEAD; i++) {
+        const year = now.getFullYear();
+        const month = now.getMonth() + i;
+        for (const day of getMonthDaysIn(longDays, year, month)) {
+            // If the long day lands on a day that is also selected (e.g. 31 → Feb 28
+            // with 28 selected), the MONTHLY trigger already covers it.
+            if (shortDays.includes(day)) continue;
+            const date = new Date(year, month, day, hour, minute, 0, 0);
+            if (date.getTime() > now.getTime()) dates.push(date);
+        }
+    }
+    return dates;
+}
+
 function buildReminderTriggers(habit: HabitDraft, hour: number, minute: number): Notifications.SchedulableNotificationTriggerInput[] {
     const channelId = REMINDERS_CHANNEL_ID;
     const { DAILY, WEEKLY, MONTHLY, DATE } = Notifications.SchedulableTriggerInputTypes;
@@ -97,7 +125,13 @@ function buildReminderTriggers(habit: HabitDraft, hour: number, minute: number):
         );
     }
     if  (habit.selectedMonthDays) {
-        return habit.selectedMonthDays.map((day) => ({ type: MONTHLY, day, hour, minute, channelId }));
+        const monthly: Notifications.SchedulableNotificationTriggerInput[] = habit.selectedMonthDays
+            .filter((day) => day <= DAYS_IN_EVERY_MONTH)
+            .map((day) => ({ type: MONTHLY, day, hour, minute, channelId }));
+        const monthEnd: Notifications.SchedulableNotificationTriggerInput[] =
+            getMonthEndReminderDates(habit.selectedMonthDays, hour, minute, new Date())
+                .map((date) => ({ type: DATE, date, channelId }));
+        return [...monthly, ...monthEnd];
     }
     return [{ type: DAILY, hour, minute, channelId }];
 }

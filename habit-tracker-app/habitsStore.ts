@@ -103,12 +103,14 @@ export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
 
 // Days like 29, 30 or 31 don't exist in every month. When a selected day is
 // missing from the month, the habit falls on the month's last day instead.
-const isMonthDayScheduled = (monthDays: number[], date: Date): boolean => {
-    const dayOfMonth = date.getDate();
-    if (monthDays.includes(dayOfMonth)) return true;
-    const lastDayOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    return dayOfMonth === lastDayOfMonth && monthDays.some((day) => day > lastDayOfMonth);
+// month is 0-based, like Date.getMonth().
+export const getMonthDaysIn = (monthDays: number[], year: number, month: number): number[] => {
+    const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
+    return [...new Set(monthDays.map((day) => Math.min(day, lastDayOfMonth)))];
 };
+
+const isMonthDayScheduled = (monthDays: number[], date: Date): boolean =>
+    getMonthDaysIn(monthDays, date.getFullYear(), date.getMonth()).includes(date.getDate());
 
 export const hasRelapsed = (habit: Habit, dateKey: string, relapseLogs: RelapseLogs): boolean =>
     habit.type === 'Quit a habit' && (relapseLogs[dateKey] || []).includes(habit.id);
