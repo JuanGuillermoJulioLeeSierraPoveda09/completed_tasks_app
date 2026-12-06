@@ -180,20 +180,18 @@ export default function HomeScreen() {
   }, [activeDate, currentLocale, t, todayKey]);
 
   const handleHeaderDatePress = useCallback(() => {
-    const today = new Date();
-    const todayStr = formatDateKey(today);
     const activeStr = formatDateKey(activeDate);
     setActiveMenuHabitId(null);
-    if (activeStr !== todayStr) {
+    if (activeStr !== todayKey) {
       setWeekOffset(0);
-      setSelectedDayIndex(getDayColumn(today, weekStartsOn));
+      setSelectedDayIndex(getDayColumn(parseDateKey(todayKey), weekStartsOn));
     } else {
       setIsStreaksModalVisible(true);
     }
-  }, [activeDate]);
+  }, [activeDate, todayKey, weekStartsOn]);
 
   const getDayProgress = useCallback(
-    (date: Date) => dayProgress(habits, habitLogs, relapseLogs, date),
+    (date: Date) => dayProgress(habits, habitLogs, relapseLogs, date, todayKey),
     [habits, habitLogs, relapseLogs, todayKey]
   );
   const activeDateKeyRef = useRef(activeDateKey);
@@ -322,7 +320,7 @@ export default function HomeScreen() {
     setActiveMenuHabitId(null);
   }, []);
 
-  const streakStats = useMemo(() => computeStreakStats(habits, habitLogs, relapseLogs), [habits, habitLogs, relapseLogs, todayKey]);
+  const streakStats = useMemo(() => computeStreakStats(habits, habitLogs, relapseLogs, todayKey),[habits, habitLogs, relapseLogs, todayKey]);
 
   const handleSelectedCalendarDay = useCallback((targetDate: Date) => {
     setSelectedDayIndex(getDayColumn(targetDate, weekStartsOn));

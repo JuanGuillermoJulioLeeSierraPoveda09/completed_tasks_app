@@ -1,5 +1,6 @@
 import {
     getHabitsForDate,
+    getScheduleOn,
     hasRelapsed,
     isHabitDone,
     isQuitUnconfirmed,
@@ -80,13 +81,15 @@ export const getHabitStreaks = (
 // Chosen so that a perfect week of a daily habit gives ~30%.
 const SCORE_WINDOW_DAYS = 104;
 
-const getScoreN = (habit: Habit): number => {
-    if (habit.selectedWeekDays) {
-        const daysPerWeek = habit.selectedWeekDays.filter(Boolean).length;
+type Schedule = ReturnType<typeof getScheduleOn>;
+
+const getScoreN = (schedule: Schedule): number => {
+    if (schedule.selectedWeekDays) {
+        const daysPerWeek = schedule.selectedWeekDays.filter(Boolean).length;
         return Math.max(8, Math.round((daysPerWeek * SCORE_WINDOW_DAYS) / 7));
     }
-    if (habit.selectedMonthDays) {
-        return Math.max(8, Math.round((habit.selectedMonthDays.length * SCORE_WINDOW_DAYS) / 30));
+    if (schedule.selectedMonthDays) {
+        return Math.max(8, Math.round((schedule.selectedMonthDays.length * SCORE_WINDOW_DAYS) / 30));
     }
     return SCORE_WINDOW_DAYS;
 };
@@ -115,20 +118,32 @@ export const getHabitScore = (
     relapseLogs: RelapseLogs,
     todayKey: string
 ): HabitScore => {
-    const N = getScoreN(habit);
-    const alpha = getScoreAlpha(N);
+    // Each day uses the α of the schedule that was in force that day, so editing the
+    // frequency doesn't rewrite the past score: it only changes the pace from then on.
+    const alphaBySchedule = new Map<Schedule, number>();
+    const alphaOn = (dateKey: string): number => {
+        const schedule = getScheduleOn(habit, dateKey);
+        let alpha = alphaBySchedule.get(schedule);
+        if (alpha === undefined) {
+            alpha = getScoreAlpha(getScoreN(schedule));
+            alphaBySchedule.set(schedule, alpha);
+        }
+        return alpha;
+    };
     let score = 0;
 
     if (habit.createdAt) {
         for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
             const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
-            if (status === 'done') score = addDoneDay(score, alpha);
-            else if (status === 'missed') score -= alpha * score;
+            if (status === 'done') score = addDoneDay(score, alphaOn(key));
+            else if (status === 'missed') score -= alphaOn(key) * score;
         }
     }
 
+    // Future days follow the current schedule.
+    const currentAlpha = alphaOn(todayKey);
     let daysToMax = 0;
-    for (let s = score; s < 1; s = addDoneDay(s, alpha)) daysToMax++;
+    for (let s = score; s < 1; s = addDoneDay(s, currentAlpha)) daysToMax++;
 
     if (score >= 1) return { percent: 100, daysToMax: 0 };
     return { percent: Math.min(99, Math.round(score * 100)), daysToMax };

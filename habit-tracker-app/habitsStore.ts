@@ -83,7 +83,6 @@ export const getScheduleOn = (habit: Habit, dateKey: string): Schedule => {
 export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
     const dateKey = formatDateKey(date);
     const dayOfWeek = date.getDay();
-    const dayOfMonth = date.getDate();
     return habits.filter((habit) => {
         if (habit.type === 'Task') {
             return habit.targetDate === dateKey;
@@ -96,10 +95,19 @@ export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
             return schedule.selectedWeekDays[dayOfWeek];
         }
         if (schedule.selectedMonthDays) {
-            return schedule.selectedMonthDays.includes(dayOfMonth);
+            return isMonthDayScheduled(schedule.selectedMonthDays, date);
         }
         return true;
     });
+};
+
+// Days like 29, 30 or 31 don't exist in every month. When a selected day is
+// missing from the month, the habit falls on the month's last day instead.
+const isMonthDayScheduled = (monthDays: number[], date: Date): boolean => {
+    const dayOfMonth = date.getDate();
+    if (monthDays.includes(dayOfMonth)) return true;
+    const lastDayOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    return dayOfMonth === lastDayOfMonth && monthDays.some((day) => day > lastDayOfMonth);
 };
 
 export const hasRelapsed = (habit: Habit, dateKey: string, relapseLogs: RelapseLogs): boolean =>
@@ -129,10 +137,10 @@ export const getDayProgress = (
     habits: Habit[],
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    date: Date
+    date: Date,
+    todayKey: string
 ): { total: number; done: number } => {
     const dateKey = formatDateKey(date);
-    const todayKey = formatDateKey(new Date());
     let total = 0;
     let done = 0;
     for (const habit of getHabitsForDate(habits, date)) {
@@ -155,16 +163,16 @@ export const getQuitQuoteIndex = (habit: Habit, dateKey: string): number | null 
 export const computeStreakStats = (
     habits: Habit[],
     habitLogs: HabitLogs,
-    relapseLogs: RelapseLogs
+    relapseLogs: RelapseLogs,
+    todayKey: string
 ) => {
     if (habits.length === 0) {
         return { loggedCurrent: 0, loggedBest: 0, perfectCurrent: 0, perfectBest: 0 };
     }
 
     const MAX_DAYS = 3660;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const progressOn = (date: Date) => getDayProgress(habits, habitLogs, relapseLogs, date);
+    const today = parseDateKey(todayKey);
+    const progressOn = (date: Date) => getDayProgress(habits, habitLogs, relapseLogs, date, todayKey);
     const isPerfect = (p: { total: number; done: number }) => p.total > 0 && p.done >= p.total;
 
     const todayProgress = progressOn(today);
