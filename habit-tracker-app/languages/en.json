@@ -144,8 +144,8 @@
     "bestStreakTitle": "Best streak",
     "scoreTitle": "Consistency",
     "scoreInfoWhat": "It measures how consistent you are with this habit.",
-    "scoreInfoHow": "It goes up every day you complete it and drops a bit more every day you miss it. Days it isn't scheduled don't count.",
-    "scoreInfoRemaining": "Complete <bold>{{count}}</bold> more days to reach 100%",
+    "scoreInfoHow": "It goes up every day you complete it and drops when you miss it. The higher it is, the slower it rises and the more each miss costs. Days it isn't scheduled don't count.",
+    "scoreInfoRemaining": "Complete <bold>{{count}}</bold> days in a row to reach 100%",
     "scoreInfoRemainingOne": "Complete <bold>1</bold> more day to reach 100%",
     "scoreInfoAtMax": "You're at your maximum consistency. Keep it up!",
     "gotIt": "Got it"

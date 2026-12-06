@@ -144,8 +144,8 @@
     "bestStreakTitle": "Mejor racha",
     "scoreTitle": "Constancia",
     "scoreInfoWhat": "Mide qué tan constante eres con este hábito.",
-    "scoreInfoHow": "Sube cada día que lo cumples y baja un poco más cada día que fallas. Los días que no tocan no cuentan.",
-    "scoreInfoRemaining": "Cumple <bold>{{count}}</bold> días más para llegar al 100%",
+    "scoreInfoHow": "Sube cada día que lo cumples y baja cuando fallas. Cuanto más alto estás, más despacio sube y más cuesta cada fallo. Los días que no tocan no cuentan.",
+    "scoreInfoRemaining": "Cumple <bold>{{count}}</bold> días seguidos para llegar al 100%",
     "scoreInfoRemainingOne": "Cumple <bold>1</bold> día más para llegar al 100%",
     "scoreInfoAtMax": "Estás en tu máxima constancia. ¡Sigue así!",
     "gotIt": "Entendido"

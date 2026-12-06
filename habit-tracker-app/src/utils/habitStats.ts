@@ -77,7 +77,8 @@ export const getHabitStreaks = (
     return { current, best };
 };
 
-const SCORE_WINDOW_DAYS = 60;
+// Chosen so that a perfect week of a daily habit gives ~30%.
+const SCORE_WINDOW_DAYS = 104;
 
 const getScoreN = (habit: Habit): number => {
     if (habit.selectedWeekDays) {
@@ -89,6 +90,19 @@ const getScoreN = (habit: Habit): number => {
     }
     return SCORE_WINDOW_DAYS;
 };
+
+// Exponential moving average: each counted day moves the score a fraction α toward
+// 1 (done) or toward 0 (missed). With this α the last N counted days carry 99.5%
+// of the weight.
+const getScoreAlpha = (N: number): number => 1 - Math.pow(0.005, 1 / N);
+
+// Near 100% the EMA step becomes tiny and the shown percent would stall for weeks.
+// A done day always adds at least half a point, so the number never repeats for
+// more than 3 days and actually reaches 100%.
+const MIN_STEP = 0.005;
+
+const addDoneDay = (score: number, alpha: number): number =>
+    Math.min(1, score + Math.max(alpha * (1 - score), MIN_STEP));
 
 export type HabitScore = {
     percent: number;
@@ -102,17 +116,20 @@ export const getHabitScore = (
     todayKey: string
 ): HabitScore => {
     const N = getScoreN(habit);
-    const maxPoints = 5 * N;
-    if (!habit.createdAt) return { percent: 0, daysToMax: N };
-    let points = 0;
+    const alpha = getScoreAlpha(N);
+    let score = 0;
 
-    for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
-        const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
-        if (status === 'done') points = Math.min(maxPoints, points + 5);
-        else if (status === 'missed') points = Math.max(0, points - 6);
+    if (habit.createdAt) {
+        for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
+            const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
+            if (status === 'done') score = addDoneDay(score, alpha);
+            else if (status === 'missed') score -= alpha * score;
+        }
     }
 
-    const daysToMax = Math.ceil((maxPoints - points) / 5);
-    if (points === maxPoints) return { percent: 100, daysToMax };
-    return { percent: Math.min(99, Math.round((points * 20) / N)), daysToMax };
+    let daysToMax = 0;
+    for (let s = score; s < 1; s = addDoneDay(s, alpha)) daysToMax++;
+
+    if (score >= 1) return { percent: 100, daysToMax: 0 };
+    return { percent: Math.min(99, Math.round(score * 100)), daysToMax };
 };
