@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { formatDateKey, parseDateKey } from '../../habitsStore';
 import type { WeekStart } from '../stores/settingsStore';
 import { getDayColumn } from '../utils/week';
-import { capitalize } from '../utils/locale';
+import { formatMonthYear } from '../utils/locale';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
 
@@ -130,7 +130,7 @@ function MonthCalendar({ weekDayLabels, weekStartsOn, locale, todayKey, getDayPr
   const listRef = useRef<FlatList<number>>(null);
   const cellWidth = width / 7;
 
-  const title = capitalize(monthStart(visibleOffset, todayKey).toLocaleDateString(locale, { month: 'long', year: 'numeric' }), locale);
+  const title = formatMonthYear(monthStart(visibleOffset, todayKey), locale);
 
   const handleLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -225,7 +225,6 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 16,
       fontFamily: FONTS.bold,
       color: colors.text,
-      textTransform: 'capitalize',
     },
     weekDaysRow: {
       flexDirection: 'row',
