@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { FONTS } from '../../fonts';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
@@ -17,13 +17,6 @@ const ScoreInfoModal = React.memo<{
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const remainingText =
-    daysToMax === 0
-      ? t('scoreInfoAtMax')
-      : daysToMax === 1
-        ? t('scoreInfoRemainingOne')
-        : t('scoreInfoRemaining', { count: daysToMax });
-
   return (
     <Modal
       visible={visible}
@@ -33,7 +26,7 @@ const ScoreInfoModal = React.memo<{
       onRequestClose={onClose}
     >
       <Pressable style={styles.overlay} onPress={onClose}>
-        <Animated.View entering={FadeInUp.duration(300)} style={styles.card}>
+        <Animated.View entering={FadeIn.duration(100)} style={styles.card}>
           <Pressable style={styles.cardContent}>
             <View style={styles.iconWrapper}>
               <Ionicons name="trending-up" size={30} color={colors.primary} />
@@ -44,7 +37,17 @@ const ScoreInfoModal = React.memo<{
             <Text style={styles.body}>{t('scoreInfoHow')}</Text>
 
             <View style={styles.remainingBox}>
-              <Text style={styles.remainingText}>{remainingText}</Text>
+              <Text style={styles.remainingText}>
+                {daysToMax === 0 ? (
+                  t('scoreInfoAtMax')
+                ) : (
+                  <Trans
+                    i18nKey={daysToMax === 1 ? 'scoreInfoRemainingOne' : 'scoreInfoRemaining'}
+                    values={{ count: daysToMax }}
+                    components={{ bold: <Text style={styles.remainingBold} /> }}
+                  />
+                )}
+              </Text>
             </View>
 
             <Pressable
@@ -130,6 +133,10 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       textAlign: 'center',
       lineHeight: 20,
+    },
+    remainingBold: {
+      fontFamily: FONTS.extraBold,
+      color: colors.primary,
     },
     closeButton: {
       alignSelf: 'stretch',

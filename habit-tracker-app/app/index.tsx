@@ -50,8 +50,8 @@ export default function HomeScreen() {
   const habits = useHabitsStore((s) => s.habits);
   const habitLogs = useHabitsStore((s) => s.habitLogs);
   const relapseLogs = useHabitsStore((s) => s.relapseLogs);
-  const uncheckedLogs = useHabitsStore((s) => s.uncheckedLogs);
   const toggleCompletion = useHabitsStore((s) => s.toggleCompletion);
+  const confirmCleanInStore = useHabitsStore((s) => s.confirmClean);
   const confirmRelapseInStore = useHabitsStore((s) => s.confirmRelapse);
   const deleteHabit = useHabitsStore((s) => s.deleteHabit);
   const reorderHabit = useHabitsStore((s) => s.reorderHabit);
@@ -85,7 +85,7 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!isNotificationFlowDone) return;
 
-    const { habits, relapseLogs, uncheckedLogs, lastCheckInKey, setLastCheckIn } = useHabitsStore.getState();
+    const { habits, habitLogs, relapseLogs, lastCheckInKey, setLastCheckIn } = useHabitsStore.getState();
 
     if (lastCheckInKey === undefined) {
       setLastCheckIn(todayKey);
@@ -93,7 +93,7 @@ export default function HomeScreen() {
     }
     if (lastCheckInKey === todayKey) return;
 
-    const pending = getPendingQuitHabits(habits, relapseLogs, uncheckedLogs, todayKey);
+    const pending = getPendingQuitHabits(habits, habitLogs, relapseLogs, todayKey);
     if (pending.length === 0) {
       setLastCheckIn(todayKey);
       return;
@@ -116,12 +116,13 @@ export default function HomeScreen() {
     setIsNotificationFlowDone(true);
   }, []);
 
-  const handleCheckInConfirm = useCallback((relapsedIds: string[]) => {
+  const handleCheckInConfirm = useCallback((cleanIds: string[], relapsedIds: string[]) => {
     const yesterdayKey = getYesterdayKey(todayKey);
+    cleanIds.forEach((id) => confirmCleanInStore(id, yesterdayKey));
     relapsedIds.forEach((id) => confirmRelapseInStore(id, yesterdayKey));
     useHabitsStore.getState().setLastCheckIn(todayKey);
     setCheckInHabits([]);
-  }, [todayKey, confirmRelapseInStore]);
+  }, [todayKey, confirmCleanInStore, confirmRelapseInStore]);
 
   const handleMePress = useCallback(async () => {
     const enabled = await areNotificationsEnabled();
@@ -192,8 +193,8 @@ export default function HomeScreen() {
   }, [activeDate]);
 
   const getDayProgress = useCallback(
-    (date: Date) => dayProgress(habits, habitLogs, relapseLogs, uncheckedLogs, date),
-    [habits, habitLogs, relapseLogs, uncheckedLogs, todayKey]
+    (date: Date) => dayProgress(habits, habitLogs, relapseLogs, date),
+    [habits, habitLogs, relapseLogs, todayKey]
   );
   const activeDateKeyRef = useRef(activeDateKey);
   activeDateKeyRef.current = activeDateKey;
@@ -321,7 +322,7 @@ export default function HomeScreen() {
     setActiveMenuHabitId(null);
   }, []);
 
-  const streakStats = useMemo(() => computeStreakStats(habits, habitLogs, relapseLogs, uncheckedLogs), [habits, habitLogs, relapseLogs, uncheckedLogs, todayKey]);
+  const streakStats = useMemo(() => computeStreakStats(habits, habitLogs, relapseLogs), [habits, habitLogs, relapseLogs, todayKey]);
 
   const handleSelectedCalendarDay = useCallback((targetDate: Date) => {
     setSelectedDayIndex(getDayColumn(targetDate, weekStartsOn));

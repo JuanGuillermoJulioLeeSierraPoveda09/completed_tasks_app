@@ -28,7 +28,6 @@ export default function HabitDetailScreen() {
     const habit = useHabitsStore((s) => s.habits.find((h) => h.id === id));
     const habitLogs = useHabitsStore((s) => s.habitLogs);
     const relapseLogs = useHabitsStore((s) => s.relapseLogs);
-    const uncheckedLogs = useHabitsStore((s) => s.uncheckedLogs);
     const weekStartsOn = useSettingsStore((s) => s.weekStartsOn);
     const todayKey = useTodayKey();
     const localeTag = toLocaleTag(i18n.language);
@@ -42,10 +41,10 @@ export default function HabitDetailScreen() {
     const stats = useMemo(() => {
         if (!habit) return null;
         return {
-            streaks: getHabitStreaks(habit, habitLogs, relapseLogs, uncheckedLogs, todayKey),
-            score: getHabitScore(habit, habitLogs, relapseLogs, uncheckedLogs, todayKey),
+            streaks: getHabitStreaks(habit, habitLogs, relapseLogs, todayKey),
+            score: getHabitScore(habit, habitLogs, relapseLogs, todayKey),
         };
-    }, [habit, habitLogs, relapseLogs, uncheckedLogs, todayKey]);
+    }, [habit, habitLogs, relapseLogs, todayKey]);
 
     const daysText = useMemo(() => {
         if (!habit) return '';
@@ -64,11 +63,12 @@ export default function HabitDetailScreen() {
 
     const getDayColor = useCallback((date: Date) => {
         if (!habit) return 'transparent';
-        const status = getHabitDayStatus(habit, formatDateKey(date), habitLogs, relapseLogs, uncheckedLogs, todayKey);
+        const status = getHabitDayStatus(habit, formatDateKey(date), habitLogs, relapseLogs, todayKey);
         if (status === 'done') return colors.primary;
         if (status === 'missed') return colors.danger;
+        if (status === 'unconfirmed') return colors.inactive;
         return 'transparent';
-    }, [habit, habitLogs, relapseLogs, uncheckedLogs, todayKey, colors]);
+    }, [habit, habitLogs, relapseLogs, todayKey, colors]);
 
     const [isFormVisible, setIsFormVisible] = useState(false);
     const [formSession, setFormSession] = useState(0);

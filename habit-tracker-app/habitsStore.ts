@@ -20,6 +20,12 @@ export interface HabitReminder {
     period: 'AM' | 'PM';
 }
 
+export interface ScheduleVersion {
+    until: string;
+    selectedWeekDays?: boolean[];
+    selectedMonthDays?: number[];
+}
+
 export interface Habit {
     id: string;
     title: string;
@@ -36,12 +42,12 @@ export interface Habit {
     timeOfDay?: 'Morning' | 'Afternoon' | 'Evening';
     order?: number;
     reminder?: HabitReminder;
+    pastSchedules?: ScheduleVersion[];
 }
 
-export type HabitDraft = Omit<Habit, 'id' | 'createdAt' | 'quoteOrder' | 'order'>;
+export type HabitDraft = Omit<Habit, 'id' | 'createdAt' | 'quoteOrder' | 'order' | 'pastSchedules'>;
 export type HabitLogs = Record<string, string[]>;
 export type RelapseLogs = Record<string, string[]>;
-export type UncheckedLogs = Record<string, string[]>;
 
 export const formatDateKey = (date: Date) => {
     const year = date.getFullYear();
@@ -55,10 +61,25 @@ export const parseDateKey = (key: string) => {
     return new Date(y, m - 1, d);
 };
 
+export const shiftDateKey = (dateKey: string, days: number): string => {
+    const date = parseDateKey(dateKey);
+    date.setDate(date.getDate() + days);
+    return formatDateKey(date);
+};
+
 export const QUIT_QUOTE_COUNT = 6;
 const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const shuffledQuoteOrder = () =>
     Array.from({ length: QUIT_QUOTE_COUNT }, (_, i) => i).sort(() => Math.random() - 0.5);
+type Schedule = Pick<Habit, 'selectedWeekDays' | 'selectedMonthDays'>;
+
+export const getScheduleOn = (habit: Habit, dateKey: string): Schedule => {
+    for (const past of habit.pastSchedules ?? []) {
+        if (dateKey < past.until) return past;
+    }
+    return habit;
+};
+
 export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
     const dateKey = formatDateKey(date);
     const dayOfWeek = date.getDay();
@@ -70,62 +91,56 @@ export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
         if (habit.createdAt && dateKey < habit.createdAt) {
             return false;
         }
-        if (habit.selectedWeekDays) {
-            return habit.selectedWeekDays[dayOfWeek];
+        const schedule = getScheduleOn(habit, dateKey);
+        if (schedule.selectedWeekDays) {
+            return schedule.selectedWeekDays[dayOfWeek];
         }
-        if (habit.selectedMonthDays) {
-            return habit.selectedMonthDays.includes(dayOfMonth);
+        if (schedule.selectedMonthDays) {
+            return schedule.selectedMonthDays.includes(dayOfMonth);
         }
         return true;
     });
 };
 
-export const isQuitPastDay = (habit: Habit, dateKey: string, todayKey: string): boolean =>
-    habit.type === 'Quit a habit' &&
-    !!habit.createdAt &&
-    dateKey < todayKey &&
-    dateKey >= habit.createdAt;
-
-export const isQuitAutoCompleted = (
-    habit: Habit,
-    dateKey: string,
-    relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
-    todayKey: string
-): boolean =>
-    isQuitPastDay(habit, dateKey, todayKey) &&
-    !(relapseLogs[dateKey] || []).includes(habit.id) &&
-    !(uncheckedLogs[dateKey] || []).includes(habit.id);
+export const hasRelapsed = (habit: Habit, dateKey: string, relapseLogs: RelapseLogs): boolean =>
+    habit.type === 'Quit a habit' && (relapseLogs[dateKey] || []).includes(habit.id);
 
 export const isHabitDone = (
     habit: Habit,
     dateKey: string,
     habitLogs: HabitLogs,
+    relapseLogs: RelapseLogs
+): boolean =>
+    !hasRelapsed(habit, dateKey, relapseLogs) && (habitLogs[dateKey] || []).includes(habit.id);
+
+export const isQuitUnconfirmed = (
+    habit: Habit,
+    dateKey: string,
+    habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
     todayKey: string
-): boolean => {
-    if (isQuitPastDay(habit, dateKey, todayKey)) {
-        return isQuitAutoCompleted(habit, dateKey, relapseLogs, uncheckedLogs, todayKey);
-    }
-    return (habitLogs[dateKey] || []).includes(habit.id);
-};
+): boolean =>
+    habit.type === 'Quit a habit' &&
+    dateKey < todayKey &&
+    !hasRelapsed(habit, dateKey, relapseLogs) &&
+    !isHabitDone(habit, dateKey, habitLogs, relapseLogs);
 
 export const getDayProgress = (
     habits: Habit[],
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
     date: Date
 ): { total: number; done: number } => {
     const dateKey = formatDateKey(date);
     const todayKey = formatDateKey(new Date());
-    const scheduled = getHabitsForDate(habits, date);
+    let total = 0;
     let done = 0;
-    for (const habit of scheduled) {
-        if (isHabitDone(habit, dateKey, habitLogs, relapseLogs, uncheckedLogs, todayKey)) done++;
+    for (const habit of getHabitsForDate(habits, date)) {
+        if (isQuitUnconfirmed(habit, dateKey, habitLogs, relapseLogs, todayKey)) continue;
+        total++;
+        if (isHabitDone(habit, dateKey, habitLogs, relapseLogs)) done++;
     }
-    return { total: scheduled.length, done };
+    return { total, done };
 };
 
 export const getQuitQuoteIndex = (habit: Habit, dateKey: string): number | null => {
@@ -137,43 +152,10 @@ export const getQuitQuoteIndex = (habit: Habit, dateKey: string): number | null 
     return habit.quoteOrder[diffDays % QUIT_QUOTE_COUNT];
 };
 
-export const getQuitStreak = (
-    habit: Habit,
-    habitLogs: HabitLogs,
-    relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
-    activeDate: Date
-): number => {
-    if (!habit.createdAt) return 0;
-    let streak = 0;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayKey = formatDateKey(today);
-    const currentActiveDate = new Date(activeDate);
-    currentActiveDate.setHours(0, 0, 0, 0);
-    const checkDate = currentActiveDate > today ? new Date(today) : new Date(currentActiveDate);
-    const startDate = parseDateKey(habit.createdAt);
-
-    while (checkDate >= startDate) {
-        const key = formatDateKey(checkDate);
-        if ((relapseLogs[key] || []).includes(habit.id)) break;
-
-        const done = isHabitDone(habit, key, habitLogs, relapseLogs, uncheckedLogs, todayKey);
-        if (done) {
-            streak++;
-        } else if (key !== todayKey) {
-            break;
-        }
-        checkDate.setDate(checkDate.getDate() - 1);
-    }
-    return streak;
-};
-
 export const computeStreakStats = (
     habits: Habit[],
     habitLogs: HabitLogs,
-    relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs
+    relapseLogs: RelapseLogs
 ) => {
     if (habits.length === 0) {
         return { loggedCurrent: 0, loggedBest: 0, perfectCurrent: 0, perfectBest: 0 };
@@ -182,7 +164,7 @@ export const computeStreakStats = (
     const MAX_DAYS = 3660;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const progressOn = (date: Date) => getDayProgress(habits, habitLogs, relapseLogs, uncheckedLogs, date);
+    const progressOn = (date: Date) => getDayProgress(habits, habitLogs, relapseLogs, date);
     const isPerfect = (p: { total: number; done: number }) => p.total > 0 && p.done >= p.total;
 
     const todayProgress = progressOn(today);
@@ -256,19 +238,82 @@ const getHistoryDays = (habits: Habit[], today: Date, maxDays: number): number =
     return Math.min(Math.max(days, 1), maxDays);
 };
 
+const scheduleKey = (schedule: Schedule) =>
+    JSON.stringify({
+        week: schedule.selectedWeekDays ?? null,
+        month: schedule.selectedMonthDays ? [...schedule.selectedMonthDays].sort((a, b) => a - b) : null,
+    });
+
+const getUpdatedPastSchedules = (
+    habit: Habit,
+    draft: HabitDraft,
+    todayKey: string
+): ScheduleVersion[] | undefined => {
+    const past = habit.pastSchedules ?? [];
+    if (habit.type === 'Task') return habit.pastSchedules;
+    if (scheduleKey(habit) === scheduleKey(draft)) return habit.pastSchedules;
+    if (!habit.createdAt || todayKey <= habit.createdAt) return habit.pastSchedules;
+    if (past.length > 0 && past[past.length - 1].until === todayKey) return habit.pastSchedules;
+    return [
+        ...past,
+        {
+            until: todayKey,
+            selectedWeekDays: habit.selectedWeekDays,
+            selectedMonthDays: habit.selectedMonthDays,
+        },
+    ];
+};
+
 const toggleIdInLog = (logs: Record<string, string[]>, dateKey: string, id: string) => {
     const current = logs[dateKey] || [];
     const updated = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
     return { ...logs, [dateKey]: updated };
 };
 
+const addIdToLog = (logs: Record<string, string[]>, dateKey: string, id: string) => {
+    const current = logs[dateKey] || [];
+    if (current.includes(id)) return logs;
+    return { ...logs, [dateKey]: [...current, id] };
+};
+
+type PersistedHabitsState = Pick<HabitsState, 'habits' | 'habitLogs' | 'relapseLogs' | 'lastCheckInKey'>;
+type PersistedHabitsStateV1 = PersistedHabitsState & { uncheckedLogs?: Record<string, string[]> };
+
+// v1 → v2: quit habits no longer auto-complete past days. Days that v1 showed as
+// done (no relapse, not unchecked) are written into habitLogs so nothing the user
+// already saw as done is lost. Yesterday stays out if its check-in is still pending.
+const migrateToV2 = (state: PersistedHabitsStateV1): PersistedHabitsState => {
+    const todayKey = formatDateKey(new Date());
+    const limitKey = state.lastCheckInKey === todayKey ? todayKey : shiftDateKey(todayKey, -1);
+    const uncheckedLogs = state.uncheckedLogs ?? {};
+    let habitLogs = state.habitLogs ?? {};
+    const relapseLogs = state.relapseLogs ?? {};
+
+    for (const habit of state.habits ?? []) {
+        if (habit.type !== 'Quit a habit' || !habit.createdAt) continue;
+        for (let key = habit.createdAt; key < limitKey; key = shiftDateKey(key, 1)) {
+            if (getHabitsForDate([habit], parseDateKey(key)).length === 0) continue;
+            if ((relapseLogs[key] || []).includes(habit.id)) continue;
+            if ((uncheckedLogs[key] || []).includes(habit.id)) continue;
+            habitLogs = addIdToLog(habitLogs, key, habit.id);
+        }
+    }
+
+    return {
+        habits: state.habits ?? [],
+        habitLogs,
+        relapseLogs,
+        lastCheckInKey: state.lastCheckInKey,
+    };
+};
+
 interface HabitsState {
     habits: Habit[];
     habitLogs: HabitLogs;
     relapseLogs: RelapseLogs;
-    uncheckedLogs: UncheckedLogs;
-    lastCheckInKey?: string; 
+    lastCheckInKey?: string;
     toggleCompletion: (habitId: string, dateKey: string) => void;
+    confirmClean: (habitId: string, dateKey: string) => void;
     confirmRelapse: (habitId: string, dateKey: string) => void;
     setLastCheckIn: (dateKey: string) => void;
     createHabit: (draft: HabitDraft, dateKey: string) => Habit;
@@ -283,24 +328,17 @@ export const useHabitsStore = create<HabitsState>()(
             habits: [],
             habitLogs: {},
             relapseLogs: {},
-            uncheckedLogs: {},
             lastCheckInKey: undefined,
             toggleCompletion: (habitId, dateKey) => {
                 const todayKey = formatDateKey(new Date());
                 if (dateKey > todayKey) return;
-                const habit = get().habits.find((h) => h.id === habitId);
-                if (habit && isQuitPastDay(habit, dateKey, todayKey)) {
-                    set((s) => ({ uncheckedLogs: toggleIdInLog(s.uncheckedLogs, dateKey, habitId) }));
-                    return;
-                }
                 set((s) => ({ habitLogs: toggleIdInLog(s.habitLogs, dateKey, habitId) }));
             },
+            confirmClean: (habitId, dateKey) => {
+                set((s) => ({ habitLogs: addIdToLog(s.habitLogs, dateKey, habitId) }));
+            },
             confirmRelapse: (habitId, dateKey) => {
-                set((s) => {
-                    const currentRelapsed = s.relapseLogs[dateKey] || [];
-                    if (currentRelapsed.includes(habitId)) return s;
-                    return { relapseLogs: { ...s.relapseLogs, [dateKey]: [...currentRelapsed, habitId] } };
-                });
+                set((s) => ({ relapseLogs: addIdToLog(s.relapseLogs, dateKey, habitId) }));
             },
             setLastCheckIn: (dateKey) => {
                 set({ lastCheckInKey: dateKey });
@@ -318,14 +356,18 @@ export const useHabitsStore = create<HabitsState>()(
             },
 
             updateHabit: (habitId, draft, dateKey) => {
+                const todayKey = formatDateKey(new Date());
                 set((s) => ({
                     habits: s.habits.map((h) => {
                         if (h.id !== habitId) return h;
+                        const type = h.type ?? draft.type;
                         return {
                             ...h,
                             ...draft,
+                            type,
                             createdAt: h.createdAt ?? dateKey,
-                            quoteOrder: draft.type === 'Quit a habit' ? h.quoteOrder ?? shuffledQuoteOrder() : undefined,
+                            quoteOrder: type === 'Quit a habit' ? h.quoteOrder ?? shuffledQuoteOrder() : undefined,
+                            pastSchedules: getUpdatedPastSchedules(h, draft, todayKey),
                         };
                     }),
                 }));
@@ -344,7 +386,6 @@ export const useHabitsStore = create<HabitsState>()(
                         habits: s.habits.filter((h) => h.id !== habitId),
                         habitLogs: prune(s.habitLogs),
                         relapseLogs: prune(s.relapseLogs),
-                        uncheckedLogs: prune(s.uncheckedLogs),
                     };
                 });
             },
@@ -372,15 +413,19 @@ export const useHabitsStore = create<HabitsState>()(
         }),
         {
             name: 'habits-store-v1',
-            version: 1,
+            version: 2,
             storage: createJSONStorage(() => mmkvStorage),
-            partialize: (s) => ({
+            partialize: (s): PersistedHabitsState => ({
                 habits: s.habits,
                 habitLogs: s.habitLogs,
                 relapseLogs: s.relapseLogs,
-                uncheckedLogs: s.uncheckedLogs,
                 lastCheckInKey: s.lastCheckInKey,
             }),
+            migrate: (persistedState, version) => {
+                const state = persistedState as PersistedHabitsStateV1;
+                if (version < 2) return migrateToV2(state);
+                return state;
+            },
         }
     )
 );

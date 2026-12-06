@@ -49,6 +49,7 @@
     "analytics": "Estadísticas",
     "me": "Yo",
     "taskName": "Nombre de la tarea",
+    "habitName": "Nombre del hábito",
     "description": "Descripción",
     "color": "Color",
     "frequency": "Frecuencia",
@@ -144,8 +145,8 @@
     "scoreTitle": "Constancia",
     "scoreInfoWhat": "Mide qué tan constante eres con este hábito.",
     "scoreInfoHow": "Sube cada día que lo cumples y baja un poco más cada día que fallas. Los días que no tocan no cuentan.",
-    "scoreInfoRemaining": "Te faltan {{count}} días cumplidos para llegar al 100 %",
-    "scoreInfoRemainingOne": "Te falta 1 día cumplido para llegar al 100 %",
+    "scoreInfoRemaining": "Cumple <bold>{{count}}</bold> días más para llegar al 100%",
+    "scoreInfoRemainingOne": "Cumple <bold>1</bold> día más para llegar al 100%",
     "scoreInfoAtMax": "Estás en tu máxima constancia. ¡Sigue así!",
     "gotIt": "Entendido"
 }

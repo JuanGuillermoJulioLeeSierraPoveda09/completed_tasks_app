@@ -11,7 +11,7 @@ import type { ThemeColors } from "../theme/colors";
 const DailyCheckInModal = React.memo<{
     visible: boolean;
     habits: Habit[];
-    onConfirm: (relapsedIds: string[]) => void;
+    onConfirm: (cleanIds: string[], relapsedIds: string[]) => void;
 }>(({ visible, habits, onConfirm }) => {
     const { t } = useTranslation();
     const { colors } = useTheme();
@@ -28,8 +28,9 @@ const DailyCheckInModal = React.memo<{
     }
 
     const handleStart = () => {
+        const cleanIds = habits.filter((h) => checkedIds.includes(h.id)).map((h) => h.id);
         const relapsedIds = habits.filter((h) => !checkedIds.includes(h.id)).map((h) => h.id);
-        onConfirm(relapsedIds);
+        onConfirm(cleanIds, relapsedIds);
     };
 
     return (

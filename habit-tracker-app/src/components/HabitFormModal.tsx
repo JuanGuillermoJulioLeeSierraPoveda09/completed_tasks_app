@@ -216,31 +216,33 @@ const HabitFormBody: React.FC<{
             </View>
           </View>
 
-          <View style={styles.typeSelectorContainer}>
-            {(['Build a habit', 'Quit a habit', 'Task'] as const).map((type) => {
-              const isSelected = form.type === type;
-              const displayLabel = type === 'Build a habit' ? t('build') : type === 'Quit a habit' ? t('quit') : t('task');
+          {!habit && (
+            <View style={styles.typeSelectorContainer}>
+              {(['Build a habit', 'Quit a habit', 'Task'] as const).map((type) => {
+                const isSelected = form.type === type;
+                const displayLabel = type === 'Build a habit' ? t('build') : type === 'Quit a habit' ? t('quit') : t('task');
 
-              return (
-                <TouchableOpacity
-                  key={type}
-                  style={[
-                    styles.typeSelectorButton,
-                    isSelected && styles.typeSelectorButtonSelected
-                  ]}
-                  onPress={() => patch({ type })}
-                >
-                  <Text style={[styles.typeSelectorText, isSelected && { color: form.color }]}>
-                    {displayLabel}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                return (
+                  <TouchableOpacity
+                    key={type}
+                    style={[
+                      styles.typeSelectorButton,
+                      isSelected && styles.typeSelectorButtonSelected
+                    ]}
+                    onPress={() => patch({ type })}
+                  >
+                    <Text style={[styles.typeSelectorText, isSelected && { color: form.color }]}>
+                      {displayLabel}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
 
           <View style={styles.formGroup}>
             <Text style={styles.fieldLabel}>
-              {form.type === 'Task' ? t('taskName') : t('newHabit')}
+              {form.type === 'Task' ? t('taskName') : habit ? t('habitName') : t('newHabit')}
             </Text>
             <TextInput
               style={styles.formInput}

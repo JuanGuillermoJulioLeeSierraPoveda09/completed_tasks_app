@@ -3,7 +3,8 @@ import { StyleSheet, Text, View, TouchableOpacity, Pressable } from 'react-nativ
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { useHabitsStore, getHabitsForDate as habitsForDate, isHabitDone, getQuitQuoteIndex, getQuitStreak as computeQuitStreak, type Habit } from '../../habitsStore';
+import { useHabitsStore, getHabitsForDate as habitsForDate, isHabitDone, getQuitQuoteIndex, type Habit } from '../../habitsStore';
+import { getCurrentStreak } from '../utils/habitStats';
 import { FONTS } from '../../fonts';
 import { type DragContext } from '../utils/dragLayout';
 import SwipeableHabitCard from './SwipeableHabitCard';
@@ -58,9 +59,8 @@ const HabitList = React.memo<{
   const habits = useHabitsStore((s) => s.habits);
   const habitLogs = useHabitsStore((s) => s.habitLogs);
   const relapseLogs = useHabitsStore((s) => s.relapseLogs);
-  const uncheckedLogs = useHabitsStore((s) => s.uncheckedLogs);
   const visibleHabits = useMemo(() => habitsForDate(habits, activeDate), [habits, activeDate]);
-  const getQuitStreak = (habit: Habit) => computeQuitStreak(habit, habitLogs, relapseLogs, uncheckedLogs, activeDate);
+  const getQuitStreak = (habit: Habit) => getCurrentStreak(habit, habitLogs, relapseLogs, todayKey, activeDateKey);
 
   const getDisplayDescription = (habit: Habit) => {
     const quoteIndex = getQuitQuoteIndex(habit, activeDateKey);
@@ -84,7 +84,7 @@ const HabitList = React.memo<{
       ) : (
         (() => {
           const isHabitCompleted = (h: Habit) =>
-            isHabitDone(h, activeDateKey, habitLogs, relapseLogs, uncheckedLogs, todayKey);
+            isHabitDone(h, activeDateKey, habitLogs, relapseLogs);
           const relapsedIds = relapseLogs[activeDateKey] || [];
           const sortedHabits = [...visibleHabits].sort((a, b) => (a.order || 0) - (b.order || 0));
           const relapsedHabits = sortedHabits.filter(h => relapsedIds.includes(h.id));

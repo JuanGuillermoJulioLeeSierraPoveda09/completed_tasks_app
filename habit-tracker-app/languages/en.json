@@ -49,6 +49,7 @@
     "analytics": "Analytics",
     "me": "Me",
     "taskName": "Task Name",
+    "habitName": "Habit Name",
     "description": "Description",
     "color": "Color",
     "frequency": "Frequency",
@@ -144,8 +145,8 @@
     "scoreTitle": "Consistency",
     "scoreInfoWhat": "It measures how consistent you are with this habit.",
     "scoreInfoHow": "It goes up every day you complete it and drops a bit more every day you miss it. Days it isn't scheduled don't count.",
-    "scoreInfoRemaining": "{{count}} more completed days to reach 100%",
-    "scoreInfoRemainingOne": "1 more completed day to reach 100%",
+    "scoreInfoRemaining": "Complete <bold>{{count}}</bold> more days to reach 100%",
+    "scoreInfoRemainingOne": "Complete <bold>1</bold> more day to reach 100%",
     "scoreInfoAtMax": "You're at your maximum consistency. Keep it up!",
     "gotIt": "Got it"
 }

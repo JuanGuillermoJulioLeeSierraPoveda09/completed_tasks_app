@@ -1,21 +1,18 @@
 import {
     getHabitsForDate,
+    hasRelapsed,
     isHabitDone,
+    isQuitUnconfirmed,
     parseDateKey,
-    formatDateKey,
+    shiftDateKey,
     type Habit,
     type HabitLogs,
     type RelapseLogs,
-    type UncheckedLogs,
 } from '../../habitsStore';
 
-export type DayStatus = 'done' | 'missed' | 'none';
-
-const shiftKey = (dateKey: string, days: number): string => {
-    const date = parseDateKey(dateKey);
-    date.setDate(date.getDate() + days);
-    return formatDateKey(date);
-};
+// 'unconfirmed': past day of a quit habit with neither a clean check nor a relapse.
+// It is neutral: it doesn't count for the score and doesn't break streaks.
+export type DayStatus = 'done' | 'missed' | 'unconfirmed' | 'none';
 
 const isScheduledOn = (habit: Habit, dateKey: string): boolean =>
     getHabitsForDate([habit], parseDateKey(dateKey)).length > 0;
@@ -25,38 +22,49 @@ export const getHabitDayStatus = (
     dateKey: string,
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
     todayKey: string
 ): DayStatus => {
     if (!habit.createdAt || dateKey > todayKey) return 'none';
     if (!isScheduledOn(habit, dateKey)) return 'none';
-    if (habit.type === 'Quit a habit' && (relapseLogs[dateKey] || []).includes(habit.id)) return 'missed';
-    if (isHabitDone(habit, dateKey, habitLogs, relapseLogs, uncheckedLogs, todayKey)) return 'done';
+    if (hasRelapsed(habit, dateKey, relapseLogs)) return 'missed';
+    if (isHabitDone(habit, dateKey, habitLogs, relapseLogs)) return 'done';
     if (dateKey === todayKey) return 'none';
+    if (isQuitUnconfirmed(habit, dateKey, habitLogs, relapseLogs, todayKey)) return 'unconfirmed';
     return 'missed';
+};
+
+export const getCurrentStreak = (
+    habit: Habit,
+    habitLogs: HabitLogs,
+    relapseLogs: RelapseLogs,
+    todayKey: string,
+    untilKey: string = todayKey
+): number => {
+    if (!habit.createdAt) return 0;
+    const startKey = untilKey < todayKey ? untilKey : todayKey;
+    let current = 0;
+    for (let key = startKey; key >= habit.createdAt; key = shiftDateKey(key, -1)) {
+        const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
+        if (status === 'missed') break;
+        if (status === 'done') current++;
+    }
+    return current;
 };
 
 export const getHabitStreaks = (
     habit: Habit,
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
     todayKey: string
 ): { current: number; best: number } => {
     if (!habit.createdAt) return { current: 0, best: 0 };
-    const statusOf = (key: string) =>
-        getHabitDayStatus(habit, key, habitLogs, relapseLogs, uncheckedLogs, todayKey);
+    const statusOf = (key: string) => getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
 
-    let current = 0;
-    for (let key = todayKey; key >= habit.createdAt; key = shiftKey(key, -1)) {
-        const status = statusOf(key);
-        if (status === 'missed') break;
-        if (status === 'done') current++;
-    }
+    const current = getCurrentStreak(habit, habitLogs, relapseLogs, todayKey);
 
     let best = 0;
     let run = 0;
-    for (let key = habit.createdAt; key <= todayKey; key = shiftKey(key, 1)) {
+    for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
         const status = statusOf(key);
         if (status === 'done') {
             run++;
@@ -69,13 +77,17 @@ export const getHabitStreaks = (
     return { current, best };
 };
 
+const SCORE_WINDOW_DAYS = 60;
+
 const getScoreN = (habit: Habit): number => {
     if (habit.selectedWeekDays) {
         const daysPerWeek = habit.selectedWeekDays.filter(Boolean).length;
-        return Math.max(8, Math.round((daysPerWeek * 30) / 7));
+        return Math.max(8, Math.round((daysPerWeek * SCORE_WINDOW_DAYS) / 7));
     }
-    if (habit.selectedMonthDays) return Math.max(8, habit.selectedMonthDays.length);
-    return 30;
+    if (habit.selectedMonthDays) {
+        return Math.max(8, Math.round((habit.selectedMonthDays.length * SCORE_WINDOW_DAYS) / 30));
+    }
+    return SCORE_WINDOW_DAYS;
 };
 
 export type HabitScore = {
@@ -87,7 +99,6 @@ export const getHabitScore = (
     habit: Habit,
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    uncheckedLogs: UncheckedLogs,
     todayKey: string
 ): HabitScore => {
     const N = getScoreN(habit);
@@ -95,8 +106,8 @@ export const getHabitScore = (
     if (!habit.createdAt) return { percent: 0, daysToMax: N };
     let points = 0;
 
-    for (let key = habit.createdAt; key <= todayKey; key = shiftKey(key, 1)) {
-        const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, uncheckedLogs, todayKey);
+    for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
+        const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
         if (status === 'done') points = Math.min(maxPoints, points + 5);
         else if (status === 'missed') points = Math.max(0, points - 6);
     }
