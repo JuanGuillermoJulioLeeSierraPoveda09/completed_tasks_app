@@ -75,6 +75,8 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
   const settling = useSharedValue(false);
   const menuOpen = useSharedValue(false);
   const isQuitHabit = habit.type === 'Quit a habit';
+  // Swiping left to relapse only exists when the screen allows it (never on future days).
+  const canRelapse = isQuitHabit && !!onRelapse;
 
   useEffect(() => {
     menuOpen.value = !!isMenuOpen;
@@ -144,7 +146,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
       } else if (!isCompleted && !isFailed) {
         if (event.translationX > 0) {
           translateX.value = event.translationX;
-        } else if (event.translationX < 0 && isQuitHabit) {
+        } else if (event.translationX < 0 && canRelapse) {
           translateX.value = event.translationX;
         }
       }
@@ -175,7 +177,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
             runOnJS(onToggle)(habit.id);
             translateX.value = 0;
           });
-        } else if (isQuitHabit && event.translationX < -RELAPSE_THRESHOLD) {
+        } else if (canRelapse && event.translationX < -RELAPSE_THRESHOLD) {
           translateX.value = withSpring(0);
           if (onRelapse) {
             runOnJS(onRelapse)(habit.id);
@@ -246,7 +248,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
           <Animated.View style={[styles.swipeBackground, { backgroundColor: habit.color }, rBackgroundRightStyle]}>
             <Ionicons name={"trophy-outline"} size={32} color={colors.onPrimary} />
           </Animated.View>
-          {isQuitHabit && (
+          {canRelapse && (
             <Animated.View style={[styles.swipeBackgroundLeft, rBackgroundLeftStyle]}>
               <Ionicons name="close-circle-outline" size={34} color={colors.onDanger} />
             </Animated.View>

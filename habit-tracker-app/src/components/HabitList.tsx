@@ -119,7 +119,7 @@ const HabitList = React.memo<{
                         isCompleted={false}
                         isFailed={false}
                         onToggle={handleToggle}
-                        onRelapse={handleRelapse}
+                        onRelapse={activeDateKey > todayKey ? undefined : handleRelapse}
                         displayDescription={getDisplayDescription(habit)}
                         streak={habit.type === 'Quit a habit' ? getQuitStreak(habit) : undefined}
                         isEditMode={isEditMode}

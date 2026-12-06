@@ -133,22 +133,25 @@ export const isQuitUnconfirmed = (
     !hasRelapsed(habit, dateKey, relapseLogs) &&
     !isHabitDone(habit, dateKey, habitLogs, relapseLogs);
 
+type DayProgress = { total: number; done: number; scheduled: number };
+
 export const getDayProgress = (
     habits: Habit[],
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
     date: Date,
     todayKey: string
-): { total: number; done: number } => {
+): DayProgress => {
     const dateKey = formatDateKey(date);
+    const scheduledHabits = getHabitsForDate(habits, date);
     let total = 0;
     let done = 0;
-    for (const habit of getHabitsForDate(habits, date)) {
+    for (const habit of scheduledHabits) {
         if (isQuitUnconfirmed(habit, dateKey, habitLogs, relapseLogs, todayKey)) continue;
         total++;
         if (isHabitDone(habit, dateKey, habitLogs, relapseLogs)) done++;
     }
-    return { total, done };
+    return { total, done, scheduled: scheduledHabits.length };
 };
 
 export const getQuitQuoteIndex = (habit: Habit, dateKey: string): number | null => {
@@ -172,62 +175,50 @@ export const computeStreakStats = (
 
     const MAX_DAYS = 3660;
     const today = parseDateKey(todayKey);
-    const progressOn = (date: Date) => getDayProgress(habits, habitLogs, relapseLogs, date, todayKey);
-    const isPerfect = (p: { total: number; done: number }) => p.total > 0 && p.done >= p.total;
-
-    const todayProgress = progressOn(today);
-
-    let countPerfect = 0;
-    const perfectDate = new Date(today);
-    if (isPerfect(todayProgress)) {
-        countPerfect++;
-    }
-    perfectDate.setDate(perfectDate.getDate() - 1);
-    for (let i = 0; i < MAX_DAYS && isPerfect(progressOn(perfectDate)); i++) {
-        countPerfect++;
-        perfectDate.setDate(perfectDate.getDate() - 1);
-    }
-
-    let countLogged = 0;
-    const loggedDate = new Date(today);
-    if (todayProgress.done > 0) {
-        countLogged++;
-    }
-    loggedDate.setDate(loggedDate.getDate() - 1);
-    for (let i = 0; i < MAX_DAYS && progressOn(loggedDate).done > 0; i++) {
-        countLogged++;
-        loggedDate.setDate(loggedDate.getDate() - 1);
-    }
-
-    let loggedBest = 0;
-    let perfectBest = 0;
-    let tempLogged = 0;
-    let tempPerfect = 0;
-    const historicDate = new Date(today);
     const historyDays = getHistoryDays(habits, today, MAX_DAYS);
 
+    // days[0] is today, days[1] yesterday, and so on back to the first habit.
+    const days: DayProgress[] = [];
+    const date = new Date(today);
     for (let i = 0; i < historyDays; i++) {
-        const progress = progressOn(historicDate);
-
-        if (progress.done > 0) {
-            tempLogged++;
-            if (tempLogged > loggedBest) loggedBest = tempLogged;
-        } else {
-            tempLogged = 0;
-        }
-        if (isPerfect(progress)) {
-            tempPerfect++;
-            if (tempPerfect > perfectBest) perfectBest = tempPerfect;
-        } else {
-            tempPerfect = 0;
-        }
-        historicDate.setDate(historicDate.getDate() - 1);
+        days.push(getDayProgress(habits, habitLogs, relapseLogs, date, todayKey));
+        date.setDate(date.getDate() - 1);
     }
+
+    // Days with nothing scheduled are rest days: they neither add to nor break a streak.
+    const isRestDay = (p: DayProgress) => p.scheduled === 0;
+    const isPerfect = (p: DayProgress) => p.total > 0 && p.done >= p.total;
+    const isLogged = (p: DayProgress) => p.done > 0;
+
+    // Today only adds once achieved; while it's still pending it doesn't break the streak.
+    const currentStreak = (counts: (p: DayProgress) => boolean) => {
+        let streak = 0;
+        for (let i = 0; i < days.length; i++) {
+            if (isRestDay(days[i])) continue;
+            if (counts(days[i])) streak++;
+            else if (i > 0) break;
+        }
+        return streak;
+    };
+
+    const bestStreak = (counts: (p: DayProgress) => boolean) => {
+        let best = 0;
+        let run = 0;
+        for (let i = days.length - 1; i >= 0; i--) {
+            if (isRestDay(days[i])) continue;
+            run = counts(days[i]) ? run + 1 : 0;
+            best = Math.max(best, run);
+        }
+        return best;
+    };
+
+    const loggedCurrent = currentStreak(isLogged);
+    const perfectCurrent = currentStreak(isPerfect);
     return {
-        loggedCurrent: countLogged,
-        loggedBest: Math.max(loggedBest, countLogged),
-        perfectCurrent: countPerfect,
-        perfectBest: Math.max(perfectBest, countPerfect),
+        loggedCurrent,
+        loggedBest: Math.max(bestStreak(isLogged), loggedCurrent),
+        perfectCurrent,
+        perfectBest: Math.max(bestStreak(isPerfect), perfectCurrent),
     };
 };
 
@@ -346,6 +337,7 @@ export const useHabitsStore = create<HabitsState>()(
                 set((s) => ({ habitLogs: addIdToLog(s.habitLogs, dateKey, habitId) }));
             },
             confirmRelapse: (habitId, dateKey) => {
+                if (dateKey > formatDateKey(new Date())) return;
                 set((s) => ({ relapseLogs: addIdToLog(s.relapseLogs, dateKey, habitId) }));
             },
             setLastCheckIn: (dateKey) => {
