@@ -148,5 +148,8 @@
     "scoreInfoRemaining": "Complete <bold>{{count}}</bold> days in a row to reach 100%",
     "scoreInfoRemainingOne": "Complete <bold>1</bold> more day to reach 100%",
     "scoreInfoAtMax": "You're at your maximum consistency. Keep it up!",
-    "gotIt": "Got it"
+    "gotIt": "Got it",
+    "clearHistoryTitle": "Clear history",
+    "clearHistoryBody": "Every day of every habit will be unmarked, relapses included. Your habits are kept.",
+    "clearHistoryConfirm": "Clear"
 }

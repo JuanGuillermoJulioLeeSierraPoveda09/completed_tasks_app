@@ -317,6 +317,7 @@ interface HabitsState {
     confirmClean: (habitId: string, dateKey: string) => void;
     confirmRelapse: (habitId: string, dateKey: string) => void;
     setLastCheckIn: (dateKey: string) => void;
+    clearHistory: () => void;
     createHabit: (draft: HabitDraft, dateKey: string) => Habit;
     updateHabit: (habitId: string, draft: HabitDraft, dateKey: string) => void;
     deleteHabit: (habitId: string) => void;
@@ -344,6 +345,10 @@ export const useHabitsStore = create<HabitsState>()(
             },
             setLastCheckIn: (dateKey) => {
                 set({ lastCheckInKey: dateKey });
+            },
+            // Unmarks every day of every habit: completions and relapses. Habits stay.
+            clearHistory: () => {
+                set({ habitLogs: {}, relapseLogs: {} });
             },
             createHabit: (draft, dateKey) => {
                 const habit: Habit = {

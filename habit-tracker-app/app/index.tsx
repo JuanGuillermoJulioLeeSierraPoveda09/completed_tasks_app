@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useHabitsStore, formatDateKey, parseDateKey, getDayProgress as dayProgress, computeStreakStats, type HabitDraft, type Habit } from '../habitsStore';
-import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, cancelHabitReminders, rescheduleAllReminders, areNotificationsEnabled, openNotificationSettings } from '../notifications';
+import { ensureReminderChannel, shouldShowNotificationPrompt, snoozeNotificationPrompt, requestNotificationPermission, cancelHabitReminders, rescheduleAllReminders } from '../notifications';
 import NotificationPermissionModal from '../src/components/NotificationPermissionModal';
 import WeekStrip from '../src/components/WeekStrip';
 import { triggerHaptic, triggerButtonHaptics } from '../src/utils/haptics';
@@ -124,16 +124,20 @@ export default function HomeScreen() {
     setCheckInHabits([]);
   }, [todayKey, confirmCleanInStore, confirmRelapseInStore]);
 
-  const handleMePress = useCallback(async () => {
-    const enabled = await areNotificationsEnabled();
-    Alert.alert(
-      t('notifSettingsTitle'),
-      enabled ? t('notifSettingsOnBody') : t('notifSettingsOffBody'),
-      [
-        { text: t('notNow'), style: 'cancel' },
-        { text: t('openSettings'), onPress: openNotificationSettings },
-      ]
-    );
+  // Temporary testing tool: "Me" wipes the history of every habit (completions and
+  // relapses) after a confirmation. The habits themselves are kept.
+  const handleMePress = useCallback(() => {
+    Alert.alert(t('clearHistoryTitle'), t('clearHistoryBody'), [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('clearHistoryConfirm'),
+        style: 'destructive',
+        onPress: () => {
+          useHabitsStore.getState().clearHistory();
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        },
+      },
+    ]);
   }, [t]);
 
   const [isModalVisible, setIsModalVisible] = useState(false);

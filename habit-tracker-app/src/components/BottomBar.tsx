@@ -15,7 +15,7 @@ const BottomBar = React.memo<{ onCreate: () => void; onMe: () => void }>(({ onCr
     { key: 'menu', icon: 'grid', label: t('menu'), active: true },
     { key: 'new', icon: 'add-circle-outline', label: t('newHabit'), onPress: onCreate },
     { key: 'analytics', icon: 'bar-chart-outline', label: t('analytics') },
-    { key: 'me', icon: 'person-outline', label: t('me') },
+    { key: 'me', icon: 'person-outline', label: t('me'), onPress: onMe },
   ];
 
   return (

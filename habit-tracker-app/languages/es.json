@@ -148,5 +148,8 @@
     "scoreInfoRemaining": "Cumple <bold>{{count}}</bold> días seguidos para llegar al 100%",
     "scoreInfoRemainingOne": "Cumple <bold>1</bold> día más para llegar al 100%",
     "scoreInfoAtMax": "Estás en tu máxima constancia. ¡Sigue así!",
-    "gotIt": "Entendido"
+    "gotIt": "Entendido",
+    "clearHistoryTitle": "Borrar historial",
+    "clearHistoryBody": "Se desmarcarán todos los días de todos tus hábitos, incluidas las recaídas. Los hábitos se conservan.",
+    "clearHistoryConfirm": "Borrar"
 }
