@@ -67,15 +67,13 @@ export default function HabitDetailScreen() {
     );
 
     const getDayInfo = useCallback((date: Date): DayInfo => {
-        if (!habit) return { dotColor: 'transparent' };
         const dateKey = formatDateKey(date);
         const streak = streakDays.get(dateKey);
-        if (streak) return { dotColor: colors.primary, streak };
-        const status = getHabitDayStatus(habit, dateKey, habitLogs, relapseLogs, todayKey);
-        if (status === 'done') return { dotColor: colors.primary };
-        if (status === 'missed') return { dotColor: habit.type === 'Quit a habit' ? colors.danger : colors.inactive };
-        if (status === 'unconfirmed') return { dotColor: colors.inactive };
-        return { dotColor: 'transparent' };
+        if (streak || !habit) return { dotColor: 'transparent', streak };
+        // In a Quit habit a missed day is a relapse: its number goes red.
+        const isRelapse = habit.type === 'Quit a habit'
+            && getHabitDayStatus(habit, dateKey, habitLogs, relapseLogs, todayKey) === 'missed';
+        return { dotColor: 'transparent', numberColor: isRelapse ? colors.danger : undefined };
     }, [habit, habitLogs, relapseLogs, todayKey, colors, streakDays]);
 
     const [isFormVisible, setIsFormVisible] = useState(false);
@@ -213,6 +211,7 @@ export default function HabitDetailScreen() {
                             weekStartsOn={weekStartsOn}
                             locale={localeTag}
                             todayKey={todayKey}
+                            showDots={false}
                             getDayInfo={getDayInfo}
                             onSelectDate={handleSelectDate}
                         />
