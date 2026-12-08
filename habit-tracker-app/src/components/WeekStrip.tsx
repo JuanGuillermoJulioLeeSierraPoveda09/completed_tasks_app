@@ -104,11 +104,20 @@ function WeekStrip({
   }, [selectedDayIndex, columnWidth]);
   const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: indicatorX.value }] }));
 
+  // Bumping this key mounts the list again, already placed on the current week.
+  const [listKey, setListKey] = useState(0);
+
   useEffect(() => {
     if (width === 0 || weekOffset === visibleOffset.current) return;
     const jump = Math.abs(weekOffset - visibleOffset.current);
     visibleOffset.current = weekOffset;
-    listRef.current?.scrollToIndex({ index: CENTER_INDEX + weekOffset, animated: jump <= 4 });
+    if (jump <= 4) {
+      listRef.current?.scrollToIndex({ index: CENTER_INDEX + weekOffset, animated: true });
+    } else {
+      // A long jump without animation doesn't fire a scroll event on Android, so the
+      // list never renders the new week until the user touches the screen.
+      setListKey((key) => key + 1);
+    }
   }, [weekOffset, width]);
 
   const handleLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -159,6 +168,7 @@ function WeekStrip({
 
       {width > 0 && (
         <FlatList
+          key={listKey}
           ref={listRef}
           data={WEEK_OFFSETS}
           horizontal
@@ -260,9 +270,9 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: FONTS.extraBold,
     },
     statusDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
+      width: 7,
+      height: 7,
+      borderRadius: 4,
       marginTop: 5,
     },
   });

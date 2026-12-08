@@ -12,7 +12,9 @@ import {
 } from '../../habitsStore';
 
 // 'unconfirmed': past day of a quit habit with neither a clean check nor a relapse.
-// It is neutral: it doesn't count for the score and doesn't break streaks.
+// It shows neutral and doesn't count for the score, but it does break streaks:
+// a streak only lasts while every day is confirmed. Yesterday is the exception
+// while the daily check-in can still ask about it.
 export type DayStatus = 'done' | 'missed' | 'unconfirmed' | 'none';
 
 const isScheduledOn = (habit: Habit, dateKey: string): boolean =>
@@ -34,6 +36,9 @@ export const getHabitDayStatus = (
     return 'missed';
 };
 
+const breaksStreak = (status: DayStatus, dateKey: string, todayKey: string): boolean =>
+    status === 'missed' || (status === 'unconfirmed' && dateKey < shiftDateKey(todayKey, -1));
+
 export const getCurrentStreak = (
     habit: Habit,
     habitLogs: HabitLogs,
@@ -46,8 +51,8 @@ export const getCurrentStreak = (
     let current = 0;
     for (let key = startKey; key >= habit.createdAt; key = shiftDateKey(key, -1)) {
         const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
-        if (status === 'missed') break;
         if (status === 'done') current++;
+        else if (breaksStreak(status, key, todayKey)) break;
     }
     return current;
 };
@@ -70,12 +75,51 @@ export const getHabitStreaks = (
         if (status === 'done') {
             run++;
             best = Math.max(best, run);
-        } else if (status === 'missed') {
+        } else if (breaksStreak(status, key, todayKey)) {
             run = 0;
         }
     }
 
     return { current, best };
+};
+
+// How a day sits inside a streak, for drawing the band in the calendar.
+// joinLeft / joinRight: the streak continues into the previous / next day.
+// done: the day itself was completed (false for days the band only crosses,
+// like a Tuesday in a Mon-Wed-Fri habit).
+export type StreakDay = { joinLeft: boolean; joinRight: boolean; done: boolean };
+
+// Same rules as getHabitStreaks: a streak runs from its first done day to its last
+// one, crossing days that don't count, and stops at any day that breaks it.
+export const getStreakDays = (
+    habit: Habit,
+    habitLogs: HabitLogs,
+    relapseLogs: RelapseLogs,
+    todayKey: string
+): Map<string, StreakDay> => {
+    const streakDays = new Map<string, StreakDay>();
+    if (!habit.createdAt) return streakDays;
+
+    // Days of the streak being built: done days plus the days it crosses.
+    let run: { key: string; done: boolean }[] = [];
+
+    const closeRun = () => {
+        // Days after the last done one don't belong to the streak yet.
+        while (run.length > 0 && !run[run.length - 1].done) run.pop();
+        run.forEach(({ key, done }, i) => {
+            streakDays.set(key, { joinLeft: i > 0, joinRight: i < run.length - 1, done });
+        });
+        run = [];
+    };
+
+    for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
+        const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
+        if (status === 'done') run.push({ key, done: true });
+        else if (breaksStreak(status, key, todayKey)) closeRun();
+        else if (run.length > 0) run.push({ key, done: false });
+    }
+    closeRun();
+    return streakDays;
 };
 
 // Chosen so that a perfect week of a daily habit gives ~30%.

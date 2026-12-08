@@ -9,12 +9,12 @@ import type { ThemeColors } from "../../src/theme/colors";
 import { FONTS } from "../../fonts";
 import { useTodayKey } from "../../src/hooks/useTodayKey";
 import { useSettingsStore } from "../../src/stores/settingsStore";
-import { getHabitStreaks, getHabitScore, getHabitDayStatus } from "../../src/utils/habitStats";
+import { getHabitStreaks, getHabitScore, getHabitDayStatus, getStreakDays } from "../../src/utils/habitStats";
 import { formatWeekDaysLong, formatMonthDaysDisplay } from "../../src/utils/frequency";
 import { toLocaleTag } from "../../src/utils/locale";
 import { QUIT_QUOTE_KEYS } from "../../src/constants/quitQuotes";
 import { rotateWeekDays } from '../../src/utils/week';
-import MonthCalendar from '../../src/components/MonthCalendar';
+import MonthCalendar, { type DayInfo } from '../../src/components/MonthCalendar';
 import HabitFormModal from '../../src/components/HabitFormModal';
 import { saveHabitDraft } from '../../src/utils/saveHabit';
 import ScoreInfoModal from '../../src/components/ScoreInfoModal';
@@ -61,14 +61,22 @@ export default function HabitDetailScreen() {
         [t, weekStartsOn]
     );
 
-    const getDayColor = useCallback((date: Date) => {
-        if (!habit) return 'transparent';
-        const status = getHabitDayStatus(habit, formatDateKey(date), habitLogs, relapseLogs, todayKey);
-        if (status === 'done') return colors.primary;
-        if (status === 'missed') return colors.danger;
-        if (status === 'unconfirmed') return colors.inactive;
-        return 'transparent';
-    }, [habit, habitLogs, relapseLogs, todayKey, colors]);
+    const streakDays = useMemo(
+        () => (habit ? getStreakDays(habit, habitLogs, relapseLogs, todayKey) : new Map()),
+        [habit, habitLogs, relapseLogs, todayKey]
+    );
+
+    const getDayInfo = useCallback((date: Date): DayInfo => {
+        if (!habit) return { dotColor: 'transparent' };
+        const dateKey = formatDateKey(date);
+        const streak = streakDays.get(dateKey);
+        if (streak) return { dotColor: colors.primary, streak };
+        const status = getHabitDayStatus(habit, dateKey, habitLogs, relapseLogs, todayKey);
+        if (status === 'done') return { dotColor: colors.primary };
+        if (status === 'missed') return { dotColor: habit.type === 'Quit a habit' ? colors.danger : colors.inactive };
+        if (status === 'unconfirmed') return { dotColor: colors.inactive };
+        return { dotColor: 'transparent' };
+    }, [habit, habitLogs, relapseLogs, todayKey, colors, streakDays]);
 
     const [isFormVisible, setIsFormVisible] = useState(false);
     const [formSession, setFormSession] = useState(0);
@@ -205,7 +213,7 @@ export default function HabitDetailScreen() {
                             weekStartsOn={weekStartsOn}
                             locale={localeTag}
                             todayKey={todayKey}
-                            getDayColor={getDayColor}
+                            getDayInfo={getDayInfo}
                             onSelectDate={handleSelectDate}
                         />
                     </View>

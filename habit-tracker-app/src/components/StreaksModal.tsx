@@ -100,15 +100,32 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: 12,
       paddingBottom: 40,
     },
-    streakCard: { alignItems: 'center', flex: 1 },
+    streakCard: { 
+      alignItems: 'center', 
+      flex: 1 
+    },
     streakDivider: {
       width: 1,
       backgroundColor: colors.border,
       marginVertical: 8,
     },
-    streakLabel: { fontSize: 15, fontFamily: FONTS.bold, color: colors.text, marginTop: 8 },
-    streakNumber: { fontSize: 32, fontFamily: FONTS.extraBold, marginVertical: 2 },
-    streakSubtext: { fontSize: 13, fontFamily: FONTS.regular, color: colors.textSecondary, marginBottom: 10 },
+    streakLabel: { 
+      fontSize: 15, 
+      fontFamily: FONTS.bold, 
+      color: colors.text, 
+      marginTop: 8 
+    },
+    streakNumber: { 
+      fontSize: 32, 
+      fontFamily: FONTS.extraBold, 
+      marginVertical: 2 
+    },
+    streakSubtext: { 
+      fontSize: 13, 
+      fontFamily: FONTS.regular, 
+      color: colors.textSecondary, 
+      marginBottom: 10 
+    },
     bestBadge: {
       flexDirection: 'row',
       alignItems: 'center',
