@@ -62,15 +62,17 @@ export default function HabitDetailScreen() {
     );
 
     const streakDays = useMemo(
-        () => (habit ? getStreakDays(habit, habitLogs, relapseLogs, todayKey) : new Map()),
-        [habit, habitLogs, relapseLogs, todayKey]
+        () => (habit
+            ? getStreakDays(habit, habitLogs, relapseLogs, todayKey, weekStartsOn)
+            : { days: new Map(), todayPending: false }),
+        [habit, habitLogs, relapseLogs, todayKey, weekStartsOn]
     );
 
     const getDayInfo = useCallback((date: Date): DayInfo => {
         const dateKey = formatDateKey(date);
-        const streak = streakDays.get(dateKey);
+        const streak = streakDays.days.get(dateKey);
         if (streak || !habit) return { dotColor: 'transparent', streak };
-        // In a Quit habit a missed day is a relapse: its number goes red.
+        if (dateKey === todayKey && streakDays.todayPending) return { dotColor: 'transparent', streakPending: true };
         const isRelapse = habit.type === 'Quit a habit'
             && getHabitDayStatus(habit, dateKey, habitLogs, relapseLogs, todayKey) === 'missed';
         return { dotColor: 'transparent', numberColor: isRelapse ? colors.danger : undefined };

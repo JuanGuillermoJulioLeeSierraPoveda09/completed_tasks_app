@@ -25,7 +25,8 @@ type DayProgress = { total: number; done: number };
 export type DayInfo = {
   dotColor: string;
   numberColor?: string;
-  streak?: { joinLeft: boolean; joinRight: boolean; done: boolean };
+  streak?: { joinLeft: boolean; joinRight: boolean; done: boolean; fullWeek: boolean; isCurrentEnd: boolean };
+  streakPending?: boolean;
 };
 
 const monthStart = (monthOffset: number, todayKey: string) => {
@@ -33,7 +34,6 @@ const monthStart = (monthOffset: number, todayKey: string) => {
   return new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
 };
 
-// A month needs 4, 5 or 6 rows depending on its length and the weekday it starts on.
 const getMonthRows = (first: Date, weekStartsOn: WeekStart) => {
   const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   return Math.ceil((getDayColumn(first, weekStartsOn) + daysInMonth) / DAYS_PER_ROW);
@@ -88,15 +88,6 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
   const cells = getMonthCells(monthOffset, weekStartsOn, todayKey);
   const rows = cells.length / DAYS_PER_ROW;
 
-  // A week (row) is complete when the streak covers its 7 days. Days of the
-  // neighbouring month count too, so a week split between two months can be complete.
-  const fullWeeks = Array.from({ length: rows }, (_, row) =>
-    !!getDayInfo &&
-    cells
-      .slice(row * DAYS_PER_ROW, (row + 1) * DAYS_PER_ROW)
-      .every(({ date }) => !!getDayInfo(date).streak)
-  );
-
   const getInfo = (date: Date, dateKey: string, isCurrentMonth: boolean): DayInfo => {
     if (!isCurrentMonth) return { dotColor: 'transparent' };
     if (getDayInfo) return getDayInfo(date);
@@ -118,18 +109,14 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
         {cells.map(({ date, isCurrentMonth }, index) => {
           const dateKey = formatDateKey(date);
           const isToday = dateKey === todayKey;
-          const { dotColor, numberColor, streak } = getInfo(date, dateKey, isCurrentMonth);
+          const { dotColor, numberColor, streak, streakPending } = getInfo(date, dateKey, isCurrentMonth);
 
-          // The band has closed ends: it ends at the edge of each row and at the
-          // edge of the month, and starts again on the next row.
           const column = index % DAYS_PER_ROW;
           const joinLeft = !!streak?.joinLeft && column > 0 && cells[index - 1].isCurrentMonth;
           const joinRight = !!streak?.joinRight && column < DAYS_PER_ROW - 1 && cells[index + 1].isCurrentMonth;
-          const isFullWeek = fullWeeks[Math.floor(index / DAYS_PER_ROW)];
-
           const streakNumberStyle = !streak
             ? null
-            : isFullWeek
+            : streak.fullWeek
               ? (streak.done ? styles.dayNumberStreak : styles.dayNumberStreakRest)
               : (streak.done ? styles.dayNumberStreakPartial : styles.dayNumberStreakPartialRest);
 
@@ -140,23 +127,34 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
                   style={[
                     styles.streakBand,
                     !showDots && styles.streakBandNoDots,
-                    !isFullWeek && styles.streakBandPartial,
+                    !streak.fullWeek && styles.streakBandPartial,
                     joinLeft ? styles.streakJoinLeft : styles.streakEndLeft,
                     joinRight ? styles.streakJoinRight : styles.streakEndRight,
                   ]}
                 />
               )}
-              <Text
-                style={[
-                  styles.dayNumber,
-                  !isCurrentMonth && styles.dayNumberOutside,
-                  isToday && styles.dayNumberToday,
-                  streakNumberStyle,
-                  numberColor ? { color: numberColor, fontFamily: FONTS.extraBold } : null,
-                ]}
-              >
-                {date.getDate()}
-              </Text>
+              {streakPending && (
+                <View style={[styles.streakPending, !showDots && styles.streakBandNoDots]} />
+              )}
+              {/* The end of the live streak shows a flame instead of its number;
+                  the flame keeps the number's height so the row doesn't move. */}
+              {streak?.isCurrentEnd ? (
+                <View style={styles.streakFlame}>
+                  <Ionicons name="flame" size={22} color={colors.warning} />
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    styles.dayNumber,
+                    !isCurrentMonth && styles.dayNumberOutside,
+                    isToday && styles.dayNumberToday,
+                    streakNumberStyle,
+                    numberColor ? { color: numberColor, fontFamily: FONTS.extraBold } : null,
+                  ]}
+                >
+                  {date.getDate()}
+                </Text>
+              )}
               {showDots && (
                 <View style={[styles.statusDot, { backgroundColor: streak ? 'transparent' : dotColor }]} />
               )}
@@ -190,7 +188,6 @@ function MonthCalendar({ weekDayLabels, weekStartsOn, locale, todayKey, showDots
 
   const title = formatMonthYear(monthStart(visibleOffset, todayKey), locale);
 
-  // The list is always MAX_ROWS tall; this clip shows only the rows the visible month needs.
   const visibleRows = getMonthRows(monthStart(visibleOffset, todayKey), weekStartsOn);
   const gridHeight = useSharedValue(visibleRows * ROW_HEIGHT);
 
@@ -325,21 +322,37 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    // The band is centered on the day number. Its height and position assume the
-    // number (lineHeight 20) sits above the dot (marginTop 3 + 8 tall).
     streakBand: {
       position: 'absolute',
       top: (ROW_HEIGHT - (20 + 3 + 8)) / 2 + 10 - STREAK_BAND_HEIGHT / 2,
       height: STREAK_BAND_HEIGHT,
       backgroundColor: colors.primary,
     },
-    // Without the dot the number sits in the middle of the row, so the band does too.
     streakBandNoDots: {
       top: (ROW_HEIGHT - STREAK_BAND_HEIGHT) / 2,
     },
-    // Streak that doesn't fill its whole week: muted green.
     streakBandPartial: {
       backgroundColor: colors.primarySoft,
+    },
+    // Today, still to do: a filled circle with a dashed green ring, the size of the band.
+    streakPending: {
+      position: 'absolute',
+      top: (ROW_HEIGHT - (20 + 3 + 8)) / 2 + 10 - STREAK_BAND_HEIGHT / 2,
+      left: '50%',
+      marginLeft: -STREAK_BAND_HEIGHT / 2,
+      width: STREAK_BAND_HEIGHT,
+      height: STREAK_BAND_HEIGHT,
+      borderRadius: STREAK_BAND_HEIGHT / 2,
+      backgroundColor: colors.inactive,
+      borderWidth: 2,
+      borderStyle: 'dashed',
+      borderColor: colors.primary,
+    },
+    // Takes the place of the day number (same 20 px height as its lineHeight).
+    streakFlame: {
+      height: 20,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     streakJoinLeft: {
       left: 0,
@@ -347,7 +360,6 @@ const createStyles = (colors: ThemeColors) =>
     streakJoinRight: {
       right: 0,
     },
-    // Where the band ends it becomes a rounded cap around the number.
     streakEndLeft: {
       left: '50%',
       marginLeft: -(STREAK_BAND_HEIGHT / 2 + 1),
@@ -370,7 +382,6 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.onPrimary,
       fontFamily: FONTS.extraBold,
     },
-    // Days the band only crosses (not scheduled): white, but lighter than done days.
     dayNumberStreakRest: {
       color: colors.onPrimary,
       opacity: 0.75,

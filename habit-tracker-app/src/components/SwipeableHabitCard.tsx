@@ -75,7 +75,6 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
   const settling = useSharedValue(false);
   const menuOpen = useSharedValue(false);
   const isQuitHabit = habit.type === 'Quit a habit';
-  // Swiping left to relapse only exists when the screen allows it (never on future days).
   const canRelapse = isQuitHabit && !!onRelapse;
 
   useEffect(() => {

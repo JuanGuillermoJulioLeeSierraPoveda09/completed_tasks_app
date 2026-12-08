@@ -10,6 +10,8 @@ import {
     type HabitLogs,
     type RelapseLogs,
 } from '../../habitsStore';
+import type { WeekStart } from '../stores/settingsStore';
+import { getDayColumn } from './week';
 
 // 'unconfirmed': past day of a quit habit with neither a clean check nor a relapse.
 // It shows neutral and doesn't count for the score, but it does break streaks:
@@ -85,41 +87,92 @@ export const getHabitStreaks = (
 
 // How a day sits inside a streak, for drawing the band in the calendar.
 // joinLeft / joinRight: the streak continues into the previous / next day.
-// done: the day itself was completed (false for days the band only crosses,
+// done: the day itself was completed (false for rest days the band only crosses,
 // like a Tuesday in a Mon-Wed-Fri habit).
-export type StreakDay = { joinLeft: boolean; joinRight: boolean; done: boolean };
+// fullWeek: the streak covers the whole week this day belongs to.
+// isCurrentEnd: last day of the streak that is still alive (where the flame goes).
+export type StreakDay = {
+    joinLeft: boolean;
+    joinRight: boolean;
+    done: boolean;
+    fullWeek: boolean;
+    isCurrentEnd: boolean;
+};
 
-// Same rules as getHabitStreaks: a streak runs from its first done day to its last
-// one, crossing days that don't count, and stops at any day that breaks it.
+export type StreakCalendar = {
+    days: Map<string, StreakDay>;
+    // Today is scheduled, not done yet, and the current streak is still alive.
+    todayPending: boolean;
+};
+
+// Same rules as getHabitStreaks: a streak runs from its first done day, crossing
+// days that don't count, and stops at any day that breaks it. Rest days (not
+// scheduled) right after its last done day belong to it too, so a Mon-Wed-Fri
+// habit fills its weekend.
 export const getStreakDays = (
     habit: Habit,
     habitLogs: HabitLogs,
     relapseLogs: RelapseLogs,
-    todayKey: string
-): Map<string, StreakDay> => {
-    const streakDays = new Map<string, StreakDay>();
-    if (!habit.createdAt) return streakDays;
+    todayKey: string,
+    weekStartsOn: WeekStart
+): StreakCalendar => {
+    const days = new Map<string, StreakDay>();
+    if (!habit.createdAt) return { days, todayPending: false };
 
-    // Days of the streak being built: done days plus the days it crosses.
-    let run: { key: string; done: boolean }[] = [];
+    // 'rest': not scheduled. 'pending': scheduled but still open (today not done
+    // yet, or yesterday waiting for the check-in); the band doesn't cover it.
+    type RunDay = { key: string; kind: 'done' | 'rest' | 'pending' };
+    let run: RunDay[] = [];
 
-    const closeRun = () => {
-        // Days after the last done one don't belong to the streak yet.
-        while (run.length > 0 && !run[run.length - 1].done) run.pop();
-        run.forEach(({ key, done }, i) => {
-            streakDays.set(key, { joinLeft: i > 0, joinRight: i < run.length - 1, done });
+    const closeRun = (isCurrent: boolean) => {
+        // After the last done day keep only the rest days that follow it directly.
+        let end = run.map((d) => d.kind).lastIndexOf('done') + 1;
+        while (end < run.length && run[end].kind === 'rest') end++;
+        const kept = run.slice(0, end);
+        kept.forEach(({ key, kind }, i) => {
+            days.set(key, {
+                joinLeft: i > 0,
+                joinRight: i < kept.length - 1,
+                done: kind === 'done',
+                fullWeek: false,
+                isCurrentEnd: isCurrent && i === kept.length - 1,
+            });
         });
         run = [];
     };
 
     for (let key = habit.createdAt; key <= todayKey; key = shiftDateKey(key, 1)) {
         const status = getHabitDayStatus(habit, key, habitLogs, relapseLogs, todayKey);
-        if (status === 'done') run.push({ key, done: true });
-        else if (breaksStreak(status, key, todayKey)) closeRun();
-        else if (run.length > 0) run.push({ key, done: false });
+        if (status === 'done') run.push({ key, kind: 'done' });
+        else if (breaksStreak(status, key, todayKey)) closeRun(false);
+        else if (run.length > 0) run.push({ key, kind: isScheduledOn(habit, key) ? 'pending' : 'rest' });
     }
-    closeRun();
-    return streakDays;
+    // Whatever is still open at today is the current streak.
+    const isAlive = run.length > 0;
+    closeRun(true);
+
+    const todayPending = isAlive
+        && isScheduledOn(habit, todayKey)
+        && getHabitDayStatus(habit, todayKey, habitLogs, relapseLogs, todayKey) === 'none';
+
+    // A week is complete when every day is in the band, or is a future rest day
+    // (nothing left to do on it).
+    const weekCache = new Map<string, boolean>();
+    days.forEach((day, key) => {
+        const weekStart = shiftDateKey(key, -getDayColumn(parseDateKey(key), weekStartsOn));
+        let full = weekCache.get(weekStart);
+        if (full === undefined) {
+            full = true;
+            for (let i = 0; i < 7 && full; i++) {
+                const d = shiftDateKey(weekStart, i);
+                full = days.has(d) || (d > todayKey && !isScheduledOn(habit, d));
+            }
+            weekCache.set(weekStart, full);
+        }
+        day.fullWeek = full;
+    });
+
+    return { days, todayPending };
 };
 
 // Chosen so that a perfect week of a daily habit gives ~30%.

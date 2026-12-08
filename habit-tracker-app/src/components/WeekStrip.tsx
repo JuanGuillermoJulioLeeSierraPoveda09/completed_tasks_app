@@ -104,7 +104,6 @@ function WeekStrip({
   }, [selectedDayIndex, columnWidth]);
   const indicatorStyle = useAnimatedStyle(() => ({ transform: [{ translateX: indicatorX.value }] }));
 
-  // Bumping this key mounts the list again, already placed on the current week.
   const [listKey, setListKey] = useState(0);
 
   useEffect(() => {
@@ -114,8 +113,6 @@ function WeekStrip({
     if (jump <= 4) {
       listRef.current?.scrollToIndex({ index: CENTER_INDEX + weekOffset, animated: true });
     } else {
-      // A long jump without animation doesn't fire a scroll event on Android, so the
-      // list never renders the new week until the user touches the screen.
       setListKey((key) => key + 1);
     }
   }, [weekOffset, width]);
