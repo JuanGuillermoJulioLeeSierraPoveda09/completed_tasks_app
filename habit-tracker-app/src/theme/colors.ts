@@ -20,6 +20,8 @@ export const lightColors = {
     primary: '#00B763',
     onPrimary: '#FFFFFF',
     primarySoft: '#E6F8EF',
+    streakSoft: '#C3EEDA',
+    onStreakSoft: '#00894A',
 
     //Estados
     inactive: '#E5E7EB',
@@ -59,6 +61,8 @@ export const darkColors: ThemeColors = {
     primary: '#00B763',
     onPrimary: '#FFFFFF',
     primarySoft: '#0F3324',
+    streakSoft: '#0F3324',
+    onStreakSoft: '#00B763',
 
     //Estados
     inactive: '#3A403D',

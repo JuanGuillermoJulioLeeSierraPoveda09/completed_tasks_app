@@ -35,7 +35,7 @@ export const createCardStyles = (colors: ThemeColors) =>
     iconContainerGesture: {
       width: 48,
       height: 48,
-      borderRadius: 12,
+      borderRadius: 24,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -114,20 +114,22 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
           const column = index % DAYS_PER_ROW;
           const joinLeft = !!streak?.joinLeft && column > 0 && cells[index - 1].isCurrentMonth;
           const joinRight = !!streak?.joinRight && column < DAYS_PER_ROW - 1 && cells[index + 1].isCurrentMonth;
-          const streakNumberStyle = !streak
+          // Only done days are painted: solid green in a complete week, soft
+          // green otherwise. Rest days inside the streak stay unpainted.
+          const isDoneDay = !!streak?.done;
+          const isStrong = isDoneDay && !!streak?.fullWeek;
+          const streakNumberStyle = !isDoneDay
             ? null
-            : streak.fullWeek
-              ? (streak.done ? styles.dayNumberStreak : styles.dayNumberStreakRest)
-              : (streak.done ? styles.dayNumberStreakPartial : styles.dayNumberStreakPartialRest);
+            : isStrong ? styles.dayNumberStreak : styles.dayNumberStreakPartial;
 
           return (
             <View key={dateKey} style={[styles.dayCell, { width: cellWidth }]}>
-              {streak && (
+              {isDoneDay && (
                 <View
                   style={[
                     styles.streakBand,
                     !showDots && styles.streakBandNoDots,
-                    !streak.fullWeek && styles.streakBandPartial,
+                    !isStrong && styles.streakBandPartial,
                     joinLeft ? styles.streakJoinLeft : styles.streakEndLeft,
                     joinRight ? styles.streakJoinRight : styles.streakEndRight,
                   ]}
@@ -332,7 +334,7 @@ const createStyles = (colors: ThemeColors) =>
       top: (ROW_HEIGHT - STREAK_BAND_HEIGHT) / 2,
     },
     streakBandPartial: {
-      backgroundColor: colors.primarySoft,
+      backgroundColor: colors.streakSoft,
     },
     // Today, still to do: a filled circle with a dashed green ring, the size of the band.
     streakPending: {
@@ -382,17 +384,9 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.onPrimary,
       fontFamily: FONTS.extraBold,
     },
-    dayNumberStreakRest: {
-      color: colors.onPrimary,
-      opacity: 0.75,
-    },
     dayNumberStreakPartial: {
-      color: colors.primary,
+      color: colors.onStreakSoft,
       fontFamily: FONTS.extraBold,
-    },
-    dayNumberStreakPartialRest: {
-      color: colors.primary,
-      opacity: 0.75,
     },
     dayNumberOutside: {
       color: colors.textMuted,

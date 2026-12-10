@@ -130,9 +130,12 @@ export const getStreakDays = (
         while (end < run.length && run[end].kind === 'rest') end++;
         const kept = run.slice(0, end);
         kept.forEach(({ key, kind }, i) => {
+            // Only done days are painted, so the band joins two days only when
+            // both were done (a daily habit stays one bar; Mon-Wed-Fri gets dots).
+            const isDone = kind === 'done';
             days.set(key, {
-                joinLeft: i > 0,
-                joinRight: i < kept.length - 1,
+                joinLeft: isDone && i > 0 && kept[i - 1].kind === 'done',
+                joinRight: isDone && i < kept.length - 1 && kept[i + 1].kind === 'done',
                 done: kind === 'done',
                 fullWeek: false,
                 isCurrentEnd: isCurrent && i === kept.length - 1,
@@ -155,8 +158,9 @@ export const getStreakDays = (
         && isScheduledOn(habit, todayKey)
         && getHabitDayStatus(habit, todayKey, habitLogs, relapseLogs, todayKey) === 'none';
 
-    // A week is complete when every day is in the band, or is a future rest day
-    // (nothing left to do on it).
+    // A week is complete when every day it had to be done was done. Rest days
+    // don't count either way; a scheduled day before the habit existed, missed,
+    // or still ahead (this week isn't over) leaves the week incomplete.
     const weekCache = new Map<string, boolean>();
     days.forEach((day, key) => {
         const weekStart = shiftDateKey(key, -getDayColumn(parseDateKey(key), weekStartsOn));
@@ -165,7 +169,8 @@ export const getStreakDays = (
             full = true;
             for (let i = 0; i < 7 && full; i++) {
                 const d = shiftDateKey(weekStart, i);
-                full = days.has(d) || (d > todayKey && !isScheduledOn(habit, d));
+                if (!isScheduledOn(habit, d)) continue;
+                full = d >= (habit.createdAt ?? '') && !!days.get(d)?.done;
             }
             weekCache.set(weekStart, full);
         }
@@ -175,20 +180,23 @@ export const getStreakDays = (
     return { days, todayPending };
 };
 
-// Chosen so that a perfect week of a daily habit gives ~30%.
-const SCORE_WINDOW_DAYS = 104;
+// Curve C: frequent habits follow time (a perfect daily habit reaches 90% in about
+// 11 weeks), while rare habits also need a minimum number of checks, so a weekly
+// habit can't jump to 80% with only 5 checks.
+const SCORE_WINDOW_DAYS = 180;
+const SCORE_MIN_CHECKS = 60;
 
 type Schedule = ReturnType<typeof getScheduleOn>;
 
 const getScoreN = (schedule: Schedule): number => {
     if (schedule.selectedWeekDays) {
         const daysPerWeek = schedule.selectedWeekDays.filter(Boolean).length;
-        return Math.max(8, Math.round((daysPerWeek * SCORE_WINDOW_DAYS) / 7));
+        return Math.max(SCORE_MIN_CHECKS, Math.round((daysPerWeek * SCORE_WINDOW_DAYS) / 7));
     }
     if (schedule.selectedMonthDays) {
-        return Math.max(8, Math.round((schedule.selectedMonthDays.length * SCORE_WINDOW_DAYS) / 30));
+        return Math.max(SCORE_MIN_CHECKS, Math.round((schedule.selectedMonthDays.length * SCORE_WINDOW_DAYS) / 30));
     }
-    return SCORE_WINDOW_DAYS;
+    return Math.max(SCORE_MIN_CHECKS, SCORE_WINDOW_DAYS);
 };
 
 // Exponential moving average: each counted day moves the score a fraction α toward

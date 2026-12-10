@@ -4,15 +4,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { FONTS } from '../../fonts';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
+import { mixColors } from '../utils/color';
 
 const MainHeader = React.memo<{
   dateText: string;
-  isTodayCompleted: boolean;
+  isTodayLogged: boolean;
   streak: number;
   onDatePress: () => void;
   onStreakPress: () => void;
   onSettingsPress: () => void;
-}>(({ dateText, isTodayCompleted, streak, onDatePress, onStreakPress, onSettingsPress }) => {
+}>(({ dateText, isTodayLogged, streak, onDatePress, onStreakPress, onSettingsPress }) => {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -24,8 +25,9 @@ const MainHeader = React.memo<{
       </TouchableOpacity>
 
       <View style={styles.rightActions}>
-        <TouchableOpacity style={styles.streakBadge} onPress={onStreakPress}>
-          <Ionicons name="flame" size={22} color={isTodayCompleted ? colors.warning : colors.textMuted} />
+        {/* The pill lights up orange once something has been logged today. */}
+        <TouchableOpacity style={[styles.streakBadge, isTodayLogged && styles.streakBadgeLit]} onPress={onStreakPress}>
+          <Ionicons name="flame" size={20} color={isTodayLogged ? colors.warning : colors.textMuted} />
           <Text style={styles.streakText}>{streak}</Text>
         </TouchableOpacity>
 
@@ -56,6 +58,17 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
+      height: 34,
+      paddingLeft: 8,
+      paddingRight: 12,
+      borderRadius: 17,
+      borderWidth: 1,
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    },
+    streakBadgeLit: {
+      backgroundColor: mixColors(colors.surface, colors.warning, 0.14),
+      borderColor: mixColors(colors.surface, colors.warning, 0.5),
     },
     rightActions: {
       flexDirection: 'row',

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { StyleSheet, View, Alert, AppState } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -15,7 +15,7 @@ import { type InfoMap, type DragContext } from '../src/utils/dragLayout';
 import { getRelativeDay } from '../src/utils/relativeDay';
 import HabitFormModal from '../src/components/HabitFormModal';
 import MainHeader from '../src/components/MainHeader';
-import BottomBar from '../src/components/BottomBar';
+import BottomBar, { BOTTOM_BAR_SPACE } from '../src/components/BottomBar';
 import HabitList from '../src/components/HabitList';
 import StreaksModal from '../src/components/StreaksModal';
 import RelapseModal from '../src/components/RelapseModal';
@@ -33,6 +33,7 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const currentLocale = toLocaleTag(i18n.language);
   const WEEK_DAYS = useMemo(() => [t('sunday'), t('monday'), t('tuesday'), t('wednesday'), t('thursday'), t('friday'), t('saturday')], [t]);
@@ -352,24 +353,27 @@ export default function HomeScreen() {
     router.push('/settings');
   }, [router]);
 
-  const isTodayCompleted = useMemo(() => {
-    const progress = getDayProgress(parseDateKey(todayKey));
-    return progress.total > 0 && progress.done >= progress.total;
-  }, [getDayProgress, todayKey]);
+  // The header streak counts days where at least one habit was logged (done),
+  // not only perfect days.
+  const isTodayLogged = useMemo(
+    () => getDayProgress(parseDateKey(todayKey)).done > 0,
+    [getDayProgress, todayKey]
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <View style={{ flex: 1 }}>
         <MainHeader
           dateText={headerDateText}
-          isTodayCompleted={isTodayCompleted}
-          streak={streakStats.perfectCurrent}
+          isTodayLogged={isTodayLogged}
+          streak={streakStats.loggedCurrent}
           onDatePress={handleHeaderDatePress}
           onStreakPress={handleStreakPress}
           onSettingsPress={handleSettingsPress}
         />
         <ScrollView
           style={styles.mainContent}
+          contentContainerStyle={{ paddingBottom: BOTTOM_BAR_SPACE + insets.bottom }}
           showsVerticalScrollIndicator={false}
           onScrollBeginDrag={() => activeMenuHabitId && setActiveMenuHabitId(null)}>
           <View style={styles.calendarShadowBox}>

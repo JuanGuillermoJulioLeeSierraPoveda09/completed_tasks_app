@@ -10,6 +10,7 @@ import HabitCardMenu from './HabitCardMenu';
 import { createCardStyles } from '../styles/habitCardStyles';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
+import { mixColors } from '../utils/color';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -76,6 +77,14 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
   const menuOpen = useSharedValue(false);
   const isQuitHabit = habit.type === 'Quit a habit';
   const canRelapse = isQuitHabit && !!onRelapse;
+
+  // Pending cards wear their habit's color: a soft solid tint and a stronger border.
+  // Completed and failed cards keep their own gray / red look.
+  const isPending = !isCompleted && !isFailed;
+  const tintStyle = useMemo(() => ({
+    backgroundColor: mixColors(colors.surface, habit.color, 0.1),
+    borderColor: mixColors(colors.surface, habit.color, 0.35),
+  }), [colors.surface, habit.color]);
 
   useEffect(() => {
     menuOpen.value = !!isMenuOpen;
@@ -260,17 +269,18 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
           onPress={() => onOpen?.(habit)}
           style={[
             cardStyles.habitCardGestural,
+            isPending && tintStyle,
             rStyle,
             isCompleted && cardStyles.habitCardCompletedGestural,
             isFailed && styles.habitCardFailedGestural,
           ]}>
           <View style={[
             cardStyles.iconContainerGesture,
-            { backgroundColor: isCompleted ? colors.fill : (isFailed ? colors.dangerBorder : habit.color + '15') }]}>
+            { backgroundColor: isCompleted ? colors.fill : (isFailed ? colors.dangerBorder : habit.color) }]}>
             <Ionicons
               name={isCompleted ? 'checkmark-circle' : (habit.icon as any)}
               size={24}
-              color={isCompleted ? colors.textMuted : (isFailed ? colors.danger : habit.color)}
+              color={isCompleted ? colors.textMuted : (isFailed ? colors.danger : colors.onPrimary)}
             />
           </View>
           <View style={cardStyles.habitInfo}>
