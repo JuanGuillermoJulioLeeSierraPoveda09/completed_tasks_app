@@ -2,7 +2,7 @@ import { Linking, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { createMMKV } from 'react-native-mmkv';
 import i18n from './i18n';
-import { getMonthDaysIn, parseDateKey } from './habitsStore';
+import { formatDateKey, getMonthDaysIn, isInMonthInterval, parseDateKey } from './habitsStore';
 import type { Habit, HabitDraft, HabitReminder } from './habitsStore';
 import { useSettingsStore, REMINDER_SLOTS, type ReminderSlot } from './src/stores/settingsStore';
 
@@ -100,7 +100,30 @@ export function getMonthEndReminderDates(monthDays: number[], hour: number, minu
     return dates;
 }
 
-function buildReminderTriggers(habit: HabitDraft, hour: number, minute: number): Notifications.SchedulableNotificationTriggerInput[] {
+export function getIntervalReminderDates(
+    monthDays: number[],
+    interval: number,
+    anchorKey: string,
+    hour: number,
+    minute: number,
+    now: Date
+): Date[] {
+    const dates: Date[] = [];
+    for (let i = 0; i <= interval * 2; i++) {
+        const year = now.getFullYear();
+        const month = now.getMonth() + i;
+        if (!isInMonthInterval(interval, anchorKey, year, month)) continue;
+        for (const day of getMonthDaysIn(monthDays, year, month)) {
+            const date = new Date(year, month, day, hour, minute, 0, 0);
+            if (date.getTime() > now.getTime()) dates.push(date);
+        }
+    }
+    return dates;
+}
+
+type ReminderHabit = HabitDraft & { createdAt?: string };
+
+function buildReminderTriggers(habit: ReminderHabit, hour: number, minute: number): Notifications.SchedulableNotificationTriggerInput[] {
     const channelId = REMINDERS_CHANNEL_ID;
     const { DAILY, WEEKLY, MONTHLY, DATE } = Notifications.SchedulableTriggerInputTypes;
 
@@ -117,6 +140,12 @@ function buildReminderTriggers(habit: HabitDraft, hour: number, minute: number):
         );
     }
     if  (habit.selectedMonthDays) {
+        const interval = habit.monthInterval ?? 1;
+        if (interval > 1) {
+            const now = new Date();
+            return getIntervalReminderDates(habit.selectedMonthDays, interval, habit.createdAt ?? formatDateKey(now), hour, minute, now)
+                .map((date) => ({ type: DATE, date, channelId }));
+        }
         const monthly: Notifications.SchedulableNotificationTriggerInput[] = habit.selectedMonthDays
             .filter((day) => day <= DAYS_IN_EVERY_MONTH)
             .map((day) => ({ type: MONTHLY, day, hour, minute, channelId }));
@@ -128,7 +157,7 @@ function buildReminderTriggers(habit: HabitDraft, hour: number, minute: number):
     return [{ type: DAILY, hour, minute, channelId }];
 }
 
-export async function scheduleHabitReminder(habitId: string, habit: HabitDraft) {
+export async function scheduleHabitReminder(habitId: string, habit: ReminderHabit) {
     await cancelHabitReminders(habitId);
     if (!habit.reminder) return;
     if (!(await canSendReminders())) return;

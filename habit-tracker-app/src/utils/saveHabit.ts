@@ -11,6 +11,7 @@ export const saveHabitDraft = (draft: HabitDraft, dateKey: string, habitId: stri
     } else {
         savedId = createHabit(draft, dateKey).id;
     }
-    scheduleHabitReminder(savedId, draft);
+    const saved = useHabitsStore.getState().habits.find((h) => h.id === savedId);
+    scheduleHabitReminder(savedId, saved ?? draft);
     triggerSaveHaptics();
 };

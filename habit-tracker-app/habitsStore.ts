@@ -25,6 +25,7 @@ export interface ScheduleVersion {
     until: string;
     selectedWeekDays?: boolean[];
     selectedMonthDays?: number[];
+    monthInterval?: number;
 }
 
 export interface Habit {
@@ -36,6 +37,7 @@ export interface Habit {
     frequency: string;
     selectedWeekDays?: boolean[];
     selectedMonthDays?: number[];
+    monthInterval?: number;
     type?: HabitType;
     createdAt?: string;
     quoteOrder?: number[];
@@ -72,7 +74,7 @@ export const QUIT_QUOTE_COUNT = 6;
 const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const shuffledQuoteOrder = () =>
     Array.from({ length: QUIT_QUOTE_COUNT }, (_, i) => i).sort(() => Math.random() - 0.5);
-type Schedule = Pick<Habit, 'selectedWeekDays' | 'selectedMonthDays'>;
+type Schedule = Pick<Habit, 'selectedWeekDays' | 'selectedMonthDays' | 'monthInterval'>;
 
 export const getScheduleOn = (habit: Habit, dateKey: string): Schedule => {
     for (const past of habit.pastSchedules ?? []) {
@@ -96,7 +98,8 @@ export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
             return schedule.selectedWeekDays[dayOfWeek];
         }
         if (schedule.selectedMonthDays) {
-            return isMonthDayScheduled(schedule.selectedMonthDays, date);
+            return isMonthDayScheduled(schedule.selectedMonthDays, date)
+                && isInMonthInterval(schedule.monthInterval, habit.createdAt, date.getFullYear(), date.getMonth());
         }
         return true;
     });
@@ -105,6 +108,19 @@ export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
 export const getMonthDaysIn = (monthDays: number[], year: number, month: number): number[] => {
     const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
     return [...new Set(monthDays.map((day) => Math.min(day, lastDayOfMonth)))];
+};
+
+export const isInMonthInterval = (
+    interval: number | undefined,
+    anchorKey: string | undefined,
+    year: number,
+    month: number
+): boolean => {
+    const every = interval ?? 1;
+    if (every <= 1 || !anchorKey) return true;
+    const anchor = parseDateKey(anchorKey);
+    const diff = (year - anchor.getFullYear()) * 12 + (month - anchor.getMonth());
+    return ((diff % every) + every) % every === 0;
 };
 
 const isMonthDayScheduled = (monthDays: number[], date: Date): boolean =>
@@ -238,6 +254,7 @@ const scheduleKey = (schedule: Schedule) =>
     JSON.stringify({
         week: schedule.selectedWeekDays ?? null,
         month: schedule.selectedMonthDays ? [...schedule.selectedMonthDays].sort((a, b) => a - b) : null,
+        interval: schedule.selectedMonthDays ? schedule.monthInterval ?? 1 : null,
     });
 
 const getUpdatedPastSchedules = (
@@ -256,6 +273,7 @@ const getUpdatedPastSchedules = (
             until: todayKey,
             selectedWeekDays: habit.selectedWeekDays,
             selectedMonthDays: habit.selectedMonthDays,
+            monthInterval: habit.monthInterval,
         },
     ];
 };

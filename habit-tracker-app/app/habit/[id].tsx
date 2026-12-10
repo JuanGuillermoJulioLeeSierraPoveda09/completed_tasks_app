@@ -49,7 +49,7 @@ export default function HabitDetailScreen() {
     const daysText = useMemo(() => {
         if (!habit) return '';
         if (habit.selectedWeekDays) return formatWeekDaysLong(habit.selectedWeekDays, localeTag, weekStartsOn, t);
-        if (habit.selectedMonthDays) return formatMonthDaysDisplay(habit.selectedMonthDays, t);
+        if (habit.selectedMonthDays) return formatMonthDaysDisplay(habit.selectedMonthDays, t, habit.monthInterval);
         return t('everyday');
     }, [habit, localeTag, weekStartsOn, t]);
 

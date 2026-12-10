@@ -168,7 +168,7 @@ const getScoreN = (schedule: Schedule): number => {
         return Math.max(SCORE_MIN_CHECKS, Math.round((daysPerWeek * SCORE_WINDOW_DAYS) / 7));
     }
     if (schedule.selectedMonthDays) {
-        return Math.max(SCORE_MIN_CHECKS, Math.round((schedule.selectedMonthDays.length * SCORE_WINDOW_DAYS) / 30));
+        return Math.max(SCORE_MIN_CHECKS, Math.round((schedule.selectedMonthDays.length * SCORE_WINDOW_DAYS) / (30 * (schedule.monthInterval ?? 1))));
     }
     return Math.max(SCORE_MIN_CHECKS, SCORE_WINDOW_DAYS);
 };

@@ -10,7 +10,7 @@ import { formatDateKey, parseDateKey, type Habit, type HabitDraft, type HabitTyp
 import { requestNotificationPermission, openNotificationSettings } from '../../notifications';
 import { FONTS } from '../../fonts';
 import { AVAILABLE_COLORS, COLOR_ROWS, ICON_CATEGORIES, ICON_CATEGORY_LABEL_KEYS } from '../constants/habitOptions';
-import { type FrequencyType, everyWeekDay, formatMonthDaysDisplay, describeWeekDays } from '../utils/frequency';
+import { type FrequencyType, everyWeekDay, formatMonthDaysDisplay, formatMonthInterval, describeWeekDays } from '../utils/frequency';
 import CustomTimePickerModal from './CustomTimePickerModal';
 import AnimatedSwitch from './AnimatedSwitch';
 import { toLocaleTag } from '../utils/locale';
@@ -35,6 +35,7 @@ interface HabitFormState {
   frequencyType: FrequencyType;
   weekDays: boolean[];
   monthDays: number[];
+  monthInterval: number;
   frequencyDisplay: string;
   timeOfDay?: 'Morning' | 'Afternoon' | 'Evening';
   taskDate: Date;
@@ -43,6 +44,10 @@ interface HabitFormState {
   reminderMinute: string;
   reminderPeriod: 'AM' | 'PM';
 }
+
+const MAX_MONTH_INTERVAL = 12;
+
+type FrequencyBackup = Pick<HabitFormState, 'frequencyType' | 'weekDays' | 'monthDays' | 'monthInterval' | 'frequencyDisplay'>;
 
 const makeInitialForm = (habit: Habit | undefined, everyday: string): HabitFormState => {
   if (!habit) {
@@ -55,6 +60,7 @@ const makeInitialForm = (habit: Habit | undefined, everyday: string): HabitFormS
       frequencyType: 'days_of_week',
       weekDays: everyWeekDay(),
       monthDays: [],
+      monthInterval: 1,
       frequencyDisplay: everyday,
       timeOfDay: undefined,
       taskDate: new Date(),
@@ -73,6 +79,7 @@ const makeInitialForm = (habit: Habit | undefined, everyday: string): HabitFormS
     frequencyType: !habit.selectedWeekDays && habit.selectedMonthDays ? 'days_of_month' : 'days_of_week',
     weekDays: habit.selectedWeekDays ? [...habit.selectedWeekDays] : everyWeekDay(),
     monthDays: habit.selectedMonthDays ? [...habit.selectedMonthDays] : [],
+    monthInterval: habit.monthInterval ?? 1,
     frequencyDisplay: habit.frequency || everyday,
     timeOfDay: habit.timeOfDay,
     taskDate: habit.targetDate ? parseDateKey(habit.targetDate) : new Date(),
@@ -95,6 +102,7 @@ const buildDraft = (form: HabitFormState, everyday: string): HabitDraft => {
     frequency: isQuit ? everyday : form.frequencyDisplay,
     selectedWeekDays: isQuit ? everyWeekDay() : form.frequencyType === 'days_of_week' ? [...form.weekDays] : undefined,
     selectedMonthDays: isQuit ? undefined : form.frequencyType === 'days_of_month' ? [...form.monthDays] : undefined,
+    monthInterval: !isQuit && form.frequencyType === 'days_of_month' && form.monthInterval > 1 ? form.monthInterval : undefined,
     targetDate: isTask ? formatDateKey(form.taskDate) : undefined,
     timeOfDay: isQuit ? undefined : form.timeOfDay,
     reminder: form.reminderEnabled
@@ -121,6 +129,8 @@ const HabitFormBody: React.FC<{
   const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
   const [activeIconCategory, setActiveIconCategory] = useState<keyof typeof ICON_CATEGORIES>('All');
   const [isFrequencyModalOpen, setIsFrequencyModalOpen] = useState(false);
+  const [isIntervalOpen, setIsIntervalOpen] = useState(false);
+  const [frequencyBackup, setFrequencyBackup] = useState<FrequencyBackup | null>(null);
   const [isReminderPickerVisible, setIsReminderPickerVisible] = useState(false);
   const [isDatePickerVisible, setIsDatePickerVisible] = useState(false);
 
@@ -162,8 +172,32 @@ const HabitFormBody: React.FC<{
   const toggleMonthDaySelection = (day: number) => {
     setForm((f) => {
       const monthDays = f.monthDays.includes(day) ? f.monthDays.filter((d) => d !== day) : [...f.monthDays, day];
-      return { ...f, monthDays, frequencyDisplay: formatMonthDaysDisplay(monthDays, t) };
+      return { ...f, monthDays, frequencyDisplay: formatMonthDaysDisplay(monthDays, t, f.monthInterval) };
     });
+  };
+
+  const changeMonthInterval = (delta: number) => {
+    setForm((f) => {
+      const monthInterval = Math.min(MAX_MONTH_INTERVAL, Math.max(1, f.monthInterval + delta));
+      return { ...f, monthInterval, frequencyDisplay: formatMonthDaysDisplay(f.monthDays, t, monthInterval) };
+    });
+  };
+
+  const openFrequencyModal = () => {
+    setFrequencyBackup({
+      frequencyType: form.frequencyType,
+      weekDays: [...form.weekDays],
+      monthDays: [...form.monthDays],
+      monthInterval: form.monthInterval,
+      frequencyDisplay: form.frequencyDisplay,
+    });
+    setIsIntervalOpen(false);
+    setIsFrequencyModalOpen(true);
+  };
+
+  const cancelFrequencyModal = () => {
+    if (frequencyBackup) patch(frequencyBackup);
+    setIsFrequencyModalOpen(false);
   };
 
   const handleCloseFrequencyModal = () => {
@@ -294,7 +328,7 @@ const HabitFormBody: React.FC<{
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity style={styles.frequencyInputSelector} onPress={() => setIsFrequencyModalOpen(true)}>
+                <TouchableOpacity style={styles.frequencyInputSelector} onPress={openFrequencyModal}>
                   <Text style={styles.frequencyValueText}>{form.frequencyDisplay}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -460,11 +494,11 @@ const HabitFormBody: React.FC<{
         </SafeAreaView>
       </Modal>
 
-      <Modal visible={isFrequencyModalOpen} animationType="slide" transparent={false} statusBarTranslucent={true} onRequestClose={handleCloseFrequencyModal}>
+      <Modal visible={isFrequencyModalOpen} animationType="slide" transparent={false} statusBarTranslucent={true} onRequestClose={cancelFrequencyModal}>
         <SafeAreaView style={styles.fullscreenModalContainer}>
           <View style={styles.fullscreenModalHeader}>
             <TouchableOpacity
-              onPress={handleCloseFrequencyModal}
+              onPress={cancelFrequencyModal}
             >
               <Ionicons name="close" size={26} color={colors.text} />
             </TouchableOpacity>
@@ -519,7 +553,7 @@ const HabitFormBody: React.FC<{
             <TouchableOpacity
               style={styles.frequencyOptionCard}
               onPress={() => {
-                patch({ frequencyType: 'days_of_month', frequencyDisplay: formatMonthDaysDisplay(form.monthDays, t) });
+                patch({ frequencyType: 'days_of_month', frequencyDisplay: formatMonthDaysDisplay(form.monthDays, t, form.monthInterval) });
               }}
             >
               <View style={styles.frequencyOptionHeader}>
@@ -578,7 +612,7 @@ const HabitFormBody: React.FC<{
                       })}
                     </View>
                   ))}
-                  <View style={[styles.monthDaysRow, styles.monthDaysRowEnd]}>
+                  <View style={[styles.monthDaysRow, styles.monthDaysRowEnd, styles.monthDaysRowLast]}>
                     {[27, 28, 29, 30, 31].map((day) => {
                       const isSelected = form.monthDays.includes(day);
                       return (
@@ -597,6 +631,44 @@ const HabitFormBody: React.FC<{
                       );
                     })}
                   </View>
+
+                  <TouchableOpacity
+                    style={styles.intervalRow}
+                    onPress={() => setIsIntervalOpen((open) => !open)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.intervalLabel}>{t('interval')}</Text>
+                    <View style={styles.intervalValue}>
+                      <Text style={styles.intervalValueText}>{formatMonthInterval(form.monthInterval, t)}</Text>
+                      <Ionicons name={isIntervalOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+                    </View>
+                  </TouchableOpacity>
+
+                  {isIntervalOpen && (
+                    <View style={styles.intervalStepper}>
+                      <Text style={styles.intervalStepperText}>{t('everyInterval')}</Text>
+                      <TouchableOpacity
+                        style={[styles.stepperButton, form.monthInterval <= 1 && styles.stepperButtonDisabled]}
+                        onPress={() => changeMonthInterval(-1)}
+                        disabled={form.monthInterval <= 1}
+                        accessibilityLabel="-1"
+                      >
+                        <Ionicons name="remove" size={20} color={colors.text} />
+                      </TouchableOpacity>
+                      <Text style={[styles.intervalNumber, { color: form.color }]}>{form.monthInterval}</Text>
+                      <TouchableOpacity
+                        style={[styles.stepperButton, form.monthInterval >= MAX_MONTH_INTERVAL && styles.stepperButtonDisabled]}
+                        onPress={() => changeMonthInterval(1)}
+                        disabled={form.monthInterval >= MAX_MONTH_INTERVAL}
+                        accessibilityLabel="+1"
+                      >
+                        <Ionicons name="add" size={20} color={colors.text} />
+                      </TouchableOpacity>
+                      <Text style={styles.intervalStepperText}>
+                        {form.monthInterval === 1 ? t('monthSingular') : t('monthPlural')}
+                      </Text>
+                    </View>
+                  )}
                 </View>
               )}
             </TouchableOpacity>
@@ -865,6 +937,42 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: 'flex-start',
       paddingLeft: 9
     },
+    monthDaysRowLast: { marginBottom: 0 },
+    intervalRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      width: '100%',
+      marginTop: 16,
+      paddingTop: 14,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+    },
+    intervalLabel: { fontSize: 15, fontFamily: FONTS.semiBold, color: colors.text },
+    intervalValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    intervalValueText: { fontSize: 14, fontFamily: FONTS.medium, color: colors.textSecondary },
+    intervalStepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 14,
+      marginTop: 14,
+      paddingVertical: 10,
+      width: '100%',
+      borderRadius: 14,
+      backgroundColor: colors.inactive,
+    },
+    intervalStepperText: { fontSize: 15, fontFamily: FONTS.semiBold, color: colors.text },
+    stepperButton: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.surface,
+    },
+    stepperButtonDisabled: { opacity: 0.35 },
+    intervalNumber: { minWidth: 28, textAlign: 'center', fontSize: 22, fontFamily: FONTS.extraBold },
     monthDayCircle: {
       width: 36,
       height: 36,

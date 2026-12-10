@@ -16,7 +16,10 @@ export const getOrdinalSuffix = (day: number, t: TFn) => {
   }
 };
 
-export const formatMonthDaysDisplay = (days: number[], t: TFn): string => {
+export const formatMonthInterval = (interval: number, t: TFn): string =>
+  `${t('everyInterval')} ${interval} ${interval === 1 ? t('monthSingular') : t('monthPlural')}`;
+
+export const formatMonthDaysDisplay = (days: number[], t: TFn, interval = 1): string => {
   if (days.length === 0) return t('selectAtLeast1Day');
 
   const sorted = [...days].sort((a, b) => a - b);
@@ -38,6 +41,7 @@ export const formatMonthDaysDisplay = (days: number[], t: TFn): string => {
     }
     prevDay = currentDay;
   }
+  if (interval > 1) return `${ranges.join(', ')} ${formatMonthInterval(interval, t).toLowerCase()}`;
   return `${ranges.join(', ')} ${t('ofEachMonth')}`;
 };
 
