@@ -2,8 +2,6 @@ import { parseDateKey, shiftDateKey, getHabitsForDate, type Habit, type HabitLog
 
 export const getYesterdayKey = (todayKey: string): string => shiftDateKey(todayKey, -1);
 
-// Quit habits scheduled yesterday that the user hasn't confirmed yet
-// (neither marked clean nor reported as a relapse).
 export const getPendingQuitHabits = (
     habits: Habit[],
     habitLogs: HabitLogs,

@@ -8,13 +8,10 @@ import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
 import { mixColors } from '../utils/color';
 
-// Height of the floating bar. Screens that scroll under it leave this much room
-// (plus the bottom inset) at the end of their content.
 export const BOTTOM_BAR_HEIGHT = 64;
 const BOTTOM_BAR_MARGIN = 12;
 export const BOTTOM_BAR_SPACE = BOTTOM_BAR_HEIGHT + BOTTOM_BAR_MARGIN + 24;
 
-// Floating pill with the tabs, plus the "+" button on its own.
 const BottomBar = React.memo<{ onCreate: () => void; onMe: () => void }>(({ onCreate, onMe }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -26,12 +23,13 @@ const BottomBar = React.memo<{ onCreate: () => void; onMe: () => void }>(({ onCr
     { key: 'me', icon: 'person-outline', label: t('me'), onPress: onMe },
   ];
 
-  // The fade starts at the middle of the bar and covers everything below it.
-  const fadeHeight = insets.bottom + BOTTOM_BAR_MARGIN + BOTTOM_BAR_HEIGHT / 2;
+  const fadeHeight = insets.bottom + BOTTOM_BAR_MARGIN + BOTTOM_BAR_HEIGHT;
+  const solidFrom = ((BOTTOM_BAR_HEIGHT / 2) / fadeHeight) * 100;
+  const fadeImage = `linear-gradient(to bottom, ${colors.background}00 0%, ${colors.background} ${solidFrom}%, ${colors.background} 100%)`;
 
   return (
     <>
-      <View pointerEvents="none" style={[styles.fade, { height: fadeHeight }]} />
+      <View pointerEvents="none" style={[styles.fade, { height: fadeHeight, experimental_backgroundImage: fadeImage }]} />
       <View pointerEvents="box-none" style={[styles.floating, { bottom: insets.bottom + BOTTOM_BAR_MARGIN }]}>
         <View style={styles.pill}>
           {tabs.map((tab) => (
@@ -69,14 +67,11 @@ const BottomBar = React.memo<{ onCreate: () => void; onMe: () => void }>(({ onCr
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    // The list fades into the background color under the bar.
-    // colors.background + '00' is the same color, fully transparent.
     fade: {
       position: 'absolute',
       left: 0,
       right: 0,
       bottom: 0,
-      experimental_backgroundImage: `linear-gradient(to bottom, ${colors.background}00 0%, ${colors.background}E6 55%, ${colors.background} 100%)`,
     },
     floating: {
       position: 'absolute',
@@ -96,7 +91,6 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
       borderWidth: 1,
       borderColor: mixColors(colors.surface, colors.primary, 0.4),
-      // Soft green glow plus a drop shadow so it floats over the list.
       boxShadow: `0 0 10px ${colors.primary}1A, 0 4px 12px rgba(0, 0, 0, 0.12)`,
     },
     tab: { flex: 1, alignItems: 'center' },

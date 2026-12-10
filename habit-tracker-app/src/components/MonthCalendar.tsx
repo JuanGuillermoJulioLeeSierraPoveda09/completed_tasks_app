@@ -114,8 +114,6 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
           const column = index % DAYS_PER_ROW;
           const joinLeft = !!streak?.joinLeft && column > 0 && cells[index - 1].isCurrentMonth;
           const joinRight = !!streak?.joinRight && column < DAYS_PER_ROW - 1 && cells[index + 1].isCurrentMonth;
-          // Only done days are painted: solid green in a complete week, soft
-          // green otherwise. Rest days inside the streak stay unpainted.
           const isDoneDay = !!streak?.done;
           const isStrong = isDoneDay && !!streak?.fullWeek;
           const streakNumberStyle = !isDoneDay
@@ -138,8 +136,6 @@ const MonthPage = memo(({ monthOffset, weekStartsOn, width, cellWidth, todayKey,
               {streakPending && (
                 <View style={[styles.streakPending, !showDots && styles.streakBandNoDots]} />
               )}
-              {/* The end of the live streak shows a flame instead of its number;
-                  the flame keeps the number's height so the row doesn't move. */}
               {streak?.isCurrentEnd ? (
                 <View style={styles.streakFlame}>
                   <Ionicons name="flame" size={22} color={colors.warning} />
@@ -336,7 +332,6 @@ const createStyles = (colors: ThemeColors) =>
     streakBandPartial: {
       backgroundColor: colors.streakSoft,
     },
-    // Today, still to do: a filled circle with a dashed green ring, the size of the band.
     streakPending: {
       position: 'absolute',
       top: (ROW_HEIGHT - (20 + 3 + 8)) / 2 + 10 - STREAK_BAND_HEIGHT / 2,
@@ -350,7 +345,6 @@ const createStyles = (colors: ThemeColors) =>
       borderStyle: 'dashed',
       borderColor: colors.primary,
     },
-    // Takes the place of the day number (same 20 px height as its lineHeight).
     streakFlame: {
       height: 20,
       justifyContent: 'center',

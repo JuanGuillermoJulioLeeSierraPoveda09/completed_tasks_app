@@ -1,6 +1,12 @@
 
 
 export const AVAILABLE_COLORS = [
+  '#4C4CFF', '#00C27A', '#FFA000', '#FF3D3D',
+  '#9B4DFF', '#FF3D9A', '#00B8E6', '#2F7BFF',
+  '#6CC21A', '#00B3A1', '#FF6A00', '#FFD000',
+];
+
+export const OLD_COLORS = [
   '#4F46E5', '#10B981', '#F59E0B', '#EF4444',
   '#8B5CF6', '#EC4899', '#06B6D4', '#3B82F6',
   '#84CC16', '#14B8A6', '#6366F1', '#D97706',

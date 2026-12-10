@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 import { createMMKV } from 'react-native-mmkv';
+import { AVAILABLE_COLORS, OLD_COLORS } from './src/constants/habitOptions';
 
 const mmkv = createMMKV({ id: 'habits-storage' });
 
@@ -101,9 +102,6 @@ export const getHabitsForDate = (habits: Habit[], date: Date): Habit[] => {
     });
 };
 
-// Days like 29, 30 or 31 don't exist in every month. When a selected day is
-// missing from the month, the habit falls on the month's last day instead.
-// month is 0-based, like Date.getMonth().
 export const getMonthDaysIn = (monthDays: number[], year: number, month: number): number[] => {
     const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
     return [...new Set(monthDays.map((day) => Math.min(day, lastDayOfMonth)))];
@@ -179,7 +177,6 @@ export const computeStreakStats = (
     const today = parseDateKey(todayKey);
     const historyDays = getHistoryDays(habits, today, MAX_DAYS);
 
-    // days[0] is today, days[1] yesterday, and so on back to the first habit.
     const days: DayProgress[] = [];
     const date = new Date(today);
     for (let i = 0; i < historyDays; i++) {
@@ -187,12 +184,10 @@ export const computeStreakStats = (
         date.setDate(date.getDate() - 1);
     }
 
-    // Days with nothing scheduled are rest days: they neither add to nor break a streak.
     const isRestDay = (p: DayProgress) => p.scheduled === 0;
     const isPerfect = (p: DayProgress) => p.total > 0 && p.done >= p.total;
     const isLogged = (p: DayProgress) => p.done > 0;
 
-    // Today only adds once achieved; while it's still pending it doesn't break the streak.
     const currentStreak = (counts: (p: DayProgress) => boolean) => {
         let streak = 0;
         for (let i = 0; i < days.length; i++) {
@@ -280,9 +275,6 @@ const addIdToLog = (logs: Record<string, string[]>, dateKey: string, id: string)
 type PersistedHabitsState = Pick<HabitsState, 'habits' | 'habitLogs' | 'relapseLogs' | 'lastCheckInKey'>;
 type PersistedHabitsStateV1 = PersistedHabitsState & { uncheckedLogs?: Record<string, string[]> };
 
-// v1 → v2: quit habits no longer auto-complete past days. Days that v1 showed as
-// done (no relapse, not unchecked) are written into habitLogs so nothing the user
-// already saw as done is lost. Yesterday stays out if its check-in is still pending.
 const migrateToV2 = (state: PersistedHabitsStateV1): PersistedHabitsState => {
     const todayKey = formatDateKey(new Date());
     const limitKey = state.lastCheckInKey === todayKey ? todayKey : shiftDateKey(todayKey, -1);
@@ -307,6 +299,14 @@ const migrateToV2 = (state: PersistedHabitsStateV1): PersistedHabitsState => {
         lastCheckInKey: state.lastCheckInKey,
     };
 };
+
+const migrateColorsToV3 = (state: PersistedHabitsState): PersistedHabitsState => ({
+    ...state,
+    habits: (state.habits ?? []).map((habit) => {
+        const index = OLD_COLORS.indexOf(habit.color.toUpperCase());
+        return index === -1 ? habit : { ...habit, color: AVAILABLE_COLORS[index] };
+    }),
+});
 
 interface HabitsState {
     habits: Habit[];
@@ -346,7 +346,6 @@ export const useHabitsStore = create<HabitsState>()(
             setLastCheckIn: (dateKey) => {
                 set({ lastCheckInKey: dateKey });
             },
-            // Unmarks every day of every habit: completions and relapses. Habits stay.
             clearHistory: () => {
                 set({ habitLogs: {}, relapseLogs: {} });
             },
@@ -420,7 +419,7 @@ export const useHabitsStore = create<HabitsState>()(
         }),
         {
             name: 'habits-store-v1',
-            version: 2,
+            version: 3,
             storage: createJSONStorage(() => mmkvStorage),
             partialize: (s): PersistedHabitsState => ({
                 habits: s.habits,
@@ -429,8 +428,9 @@ export const useHabitsStore = create<HabitsState>()(
                 lastCheckInKey: s.lastCheckInKey,
             }),
             migrate: (persistedState, version) => {
-                const state = persistedState as PersistedHabitsStateV1;
-                if (version < 2) return migrateToV2(state);
+                let state = persistedState as PersistedHabitsState;
+                if (version < 2) state = migrateToV2(state as PersistedHabitsStateV1);
+                if (version < 3) state = migrateColorsToV3(state);
                 return state;
             },
         }

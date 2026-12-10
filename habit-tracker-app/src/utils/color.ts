@@ -1,6 +1,3 @@
-// Paints `color` over `base` at the given opacity (0..1) and returns the solid result.
-// Habit cards use it instead of a transparent tint: the swipe background lives
-// behind the card, so a see-through card would show it.
 export const mixColors = (base: string, color: string, amount: number): string => {
     const parse = (hex: string) => {
         const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());

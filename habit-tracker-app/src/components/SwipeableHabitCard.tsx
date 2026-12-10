@@ -78,13 +78,10 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
   const isQuitHabit = habit.type === 'Quit a habit';
   const canRelapse = isQuitHabit && !!onRelapse;
 
-  // Pending cards wear their habit's color: a soft solid tint and a stronger border.
-  // Completed and failed cards keep their own gray / red look.
-  const isPending = !isCompleted && !isFailed;
-  const tintStyle = useMemo(() => ({
-    backgroundColor: mixColors(colors.surface, habit.color, 0.1),
-    borderColor: mixColors(colors.surface, habit.color, 0.35),
-  }), [colors.surface, habit.color]);
+  const iconBackground = useMemo(
+    () => mixColors(colors.surface, habit.color, 0.15),
+    [colors.surface, habit.color]
+  );
 
   useEffect(() => {
     menuOpen.value = !!isMenuOpen;
@@ -269,18 +266,17 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
           onPress={() => onOpen?.(habit)}
           style={[
             cardStyles.habitCardGestural,
-            isPending && tintStyle,
             rStyle,
             isCompleted && cardStyles.habitCardCompletedGestural,
             isFailed && styles.habitCardFailedGestural,
           ]}>
           <View style={[
             cardStyles.iconContainerGesture,
-            { backgroundColor: isCompleted ? colors.fill : (isFailed ? colors.dangerBorder : habit.color) }]}>
+            { backgroundColor: isCompleted ? colors.fill : (isFailed ? colors.dangerBorder : iconBackground) }]}>
             <Ionicons
               name={isCompleted ? 'checkmark-circle' : (habit.icon as any)}
               size={24}
-              color={isCompleted ? colors.textMuted : (isFailed ? colors.danger : colors.onPrimary)}
+              color={isCompleted ? colors.textMuted : (isFailed ? colors.danger : habit.color)}
             />
           </View>
           <View style={cardStyles.habitInfo}>
@@ -343,14 +339,14 @@ const createStyles = (colors: ThemeColors) =>
     },
     swipeBackground: {
       ...StyleSheet.absoluteFill,
-      borderRadius: 16,
+      borderRadius: 20,
       flexDirection: 'row',
       alignItems: 'center',
       paddingLeft: 20,
     },
     swipeBackgroundLeft: {
       ...StyleSheet.absoluteFill,
-      borderRadius: 16,
+      borderRadius: 20,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-end',

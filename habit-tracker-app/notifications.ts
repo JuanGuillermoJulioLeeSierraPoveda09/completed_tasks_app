@@ -47,7 +47,6 @@ export async function requestNotificationPermission() {
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) {
-        //await Linking.openSettings();
         return false;
     }
     const { granted } = await Notifications.requestPermissionsAsync();
@@ -80,12 +79,7 @@ export async function cancelHabitReminders(habitId: string) {
     await Promise.all(HabitReminders.map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
 }
 
-// Days 1-28 exist in every month, so a repeating MONTHLY trigger is enough.
 const DAYS_IN_EVERY_MONTH = 28;
-// Days 29-31 fall on the month's last day when the month doesn't have them, which a
-// repeating trigger can't express. Those get one-off dates for the next few months;
-// rescheduleAllReminders runs every time the app opens, so they keep being refilled.
-// Kept small because iOS only keeps 64 pending notifications per app.
 const MONTHS_AHEAD = 3;
 
 export function getMonthEndReminderDates(monthDays: number[], hour: number, minute: number, now: Date): Date[] {
@@ -98,8 +92,6 @@ export function getMonthEndReminderDates(monthDays: number[], hour: number, minu
         const year = now.getFullYear();
         const month = now.getMonth() + i;
         for (const day of getMonthDaysIn(longDays, year, month)) {
-            // If the long day lands on a day that is also selected (e.g. 31 → Feb 28
-            // with 28 selected), the MONTHLY trigger already covers it.
             if (shortDays.includes(day)) continue;
             const date = new Date(year, month, day, hour, minute, 0, 0);
             if (date.getTime() > now.getTime()) dates.push(date);

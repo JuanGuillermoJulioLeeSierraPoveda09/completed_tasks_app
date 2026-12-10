@@ -25,7 +25,6 @@ const MainHeader = React.memo<{
       </TouchableOpacity>
 
       <View style={styles.rightActions}>
-        {/* The pill lights up orange once something has been logged today. */}
         <TouchableOpacity style={[styles.streakBadge, isTodayLogged && styles.streakBadgeLit]} onPress={onStreakPress}>
           <Ionicons name="flame" size={20} color={isTodayLogged ? colors.warning : colors.textMuted} />
           <Text style={styles.streakText}>{streak}</Text>

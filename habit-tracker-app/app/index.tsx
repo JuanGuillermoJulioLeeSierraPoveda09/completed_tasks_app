@@ -125,8 +125,6 @@ export default function HomeScreen() {
     setCheckInHabits([]);
   }, [todayKey, confirmCleanInStore, confirmRelapseInStore]);
 
-  // Temporary testing tool: "Me" wipes the history of every habit (completions and
-  // relapses) after a confirmation. The habits themselves are kept.
   const handleMePress = useCallback(() => {
     Alert.alert(t('clearHistoryTitle'), t('clearHistoryBody'), [
       { text: t('cancel'), style: 'cancel' },
@@ -353,8 +351,6 @@ export default function HomeScreen() {
     router.push('/settings');
   }, [router]);
 
-  // The header streak counts days where at least one habit was logged (done),
-  // not only perfect days.
   const isTodayLogged = useMemo(
     () => getDayProgress(parseDateKey(todayKey)).done > 0,
     [getDayProgress, todayKey]
