@@ -111,6 +111,7 @@ export const getStreakDays = (
         let end = run.map((d) => d.kind).lastIndexOf('done') + 1;
         while (end < run.length && run[end].kind === 'rest') end++;
         const kept = run.slice(0, end);
+        const lastDone = kept.map((d) => d.kind).lastIndexOf('done');
         kept.forEach(({ key, kind }, i) => {
             const isDone = kind === 'done';
             days.set(key, {
@@ -118,7 +119,7 @@ export const getStreakDays = (
                 joinRight: isDone && i < kept.length - 1 && kept[i + 1].kind === 'done',
                 done: kind === 'done',
                 fullWeek: false,
-                isCurrentEnd: isCurrent && i === kept.length - 1,
+                isCurrentEnd: isCurrent && i === lastDone,
             });
         });
         run = [];

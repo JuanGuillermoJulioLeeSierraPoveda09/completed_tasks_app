@@ -471,13 +471,8 @@ const createStyles = (colors: ThemeColors) =>
       marginHorizontal: 16,
       marginTop: 6,
       marginBottom: 16,
-      shadowColor: colors.shadow,
-      shadowOffset: {
-        width: 0,
-        height: 0,
-      },
-      shadowOpacity: 0.05,
-      shadowRadius: 16,
-      elevation: 3,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      boxShadow: colors.cardShadow,
     },
   });
