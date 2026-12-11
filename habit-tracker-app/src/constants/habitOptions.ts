@@ -3,7 +3,7 @@
 export const AVAILABLE_COLORS = [
   '#4C4CFF', '#00C27A', '#FFA000', '#FF3D3D',
   '#9B4DFF', '#FF3D9A', '#00B8E6', '#2F7BFF',
-  '#6CC21A', '#00B3A1', '#FF6A00', '#FFD000',
+  '#6CC21A', '#00B3A1', '#FF6A00', '#F5B800',
 ];
 
 export const OLD_COLORS = [
@@ -11,6 +11,9 @@ export const OLD_COLORS = [
   '#8B5CF6', '#EC4899', '#06B6D4', '#3B82F6',
   '#84CC16', '#14B8A6', '#6366F1', '#D97706',
 ];
+export const REPLACED_COLORS_V4: Record<string, string> = {
+  '#FFD000': '#F5B800',
+};
 export const COLOR_ROWS = [AVAILABLE_COLORS.slice(0, 6), AVAILABLE_COLORS.slice(6)];
 
 export const ICON_CATEGORIES = {

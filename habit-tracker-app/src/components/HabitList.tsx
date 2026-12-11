@@ -102,7 +102,12 @@ const HabitList = React.memo<{
                 key={title || 'no-time'}
                 style={hasActiveMenu ? { zIndex: 100, elevation: 3 } : { zIndex: 10, elevation: 1 }}
               >
-                {title && <Text style={styles.timeOfDayHeader}>{title}</Text>}
+                {title && (
+                  <View style={styles.timeOfDayHeaderRow}>
+                    <Text style={styles.timeOfDayHeader}>{title.toUpperCase()}</Text>
+                    <Text style={styles.timeOfDayCount}>{completed.length}/{groupHabits.length}</Text>
+                  </View>
+                )}
                 {pending.length > 0 && (
                   <PendingGroupList
                     groupKey={title || 'no-time'}
@@ -244,12 +249,25 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 16,
       gap: 8,
     },
+    timeOfDayHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 16,
+      marginBottom: 8,
+      paddingHorizontal: 4,
+    },
     timeOfDayHeader: {
-      fontSize: 16,
+      fontSize: 11,
       fontFamily: FONTS.bold,
-      color: colors.text,
-      marginTop: 12,
-      marginBottom: 10
+      color: colors.textSecondary,
+      letterSpacing: 0.8,
+    },
+    timeOfDayCount: {
+      fontSize: 11,
+      fontFamily: FONTS.bold,
+      color: colors.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
   });
 

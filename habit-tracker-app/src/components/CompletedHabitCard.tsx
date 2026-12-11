@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { type Habit } from '../../habitsStore';
 import HabitCardMenu from './HabitCardMenu';
+import StreakFlame from './StreakFlame';
 import { createCardStyles } from '../styles/habitCardStyles';
 import { useTheme } from '../theme/useTheme';
 
@@ -32,7 +33,7 @@ const CompletedHabitCard = React.memo<{
         <View style={{ flexDirection: 'row', alignItems: 'center', zIndex: 10 }}>
           {habit.type === 'Quit a habit' && streak !== undefined && (
             <View style={[cardStyles.streakBadgeMini, { backgroundColor: habit.color }]}>
-              <Ionicons name="flame" size={12} color={colors.onPrimary} />
+              <StreakFlame lit height={13} outerColor={colors.onPrimary} innerColor={habit.color} />
               <Text style={cardStyles.streakBadgeMiniText}>{streak}</Text>
             </View>
           )}

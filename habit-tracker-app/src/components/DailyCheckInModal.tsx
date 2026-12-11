@@ -7,6 +7,7 @@ import { FONTS } from "../../fonts";
 import { type Habit } from "../../habitsStore";
 import { useTheme } from "../theme/useTheme";
 import type { ThemeColors } from "../theme/colors";
+import { mixColors } from "../utils/color";
 
 const DailyCheckInModal = React.memo<{
     visible: boolean;
@@ -49,13 +50,14 @@ const DailyCheckInModal = React.memo<{
                     <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
                         {habits.map((habit) => {
                             const isChecked = checkedIds.includes(habit.id);
+                            const iconBackground = mixColors(colors.surface, habit.color, 0.15);
                             return (
                                 <Pressable
                                     key={habit.id}
                                     onPress={() => toggle(habit.id)}
                                     style={({ pressed }) => [styles.row, isChecked && styles.rowChecked, pressed && styles.rowPressed]}
                                 >
-                                    <View style={[styles.iconBox, { backgroundColor: habit.color + '15'}]}>
+                                    <View style={[styles.iconBox, { backgroundColor: iconBackground }]}>
                                         <Ionicons name={habit.icon as any} size={22} color={habit.color} />
                                     </View>
                                     <Text style={styles.rowTitle}>{habit.title}</Text>

@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { type Habit } from '../../habitsStore';
 import { CARD_GAP, CARD_FALLBACK_HEIGHT, type DragContext, groupIdsSorted, virtualOrder, topOf, stackHeight, dropIndex, GroupMeasureContext } from '../utils/dragLayout';
 import HabitCardMenu from './HabitCardMenu';
+import StreakFlame from './StreakFlame';
 import { createCardStyles } from '../styles/habitCardStyles';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
@@ -298,7 +299,7 @@ const SwipeableHabitCardBase: React.FC<SwipeableHabitCardProps> = ({
             <View style={{ flexDirection: 'row', alignItems: 'center', zIndex: 10 }}>
               {isQuitHabit && !isFailed && streak !== undefined && (
                 <View style={[cardStyles.streakBadgeMini, { backgroundColor: habit.color }]}>
-                  <Ionicons name="flame" size={12} color={colors.onPrimary} />
+                  <StreakFlame lit height={13} outerColor={colors.onPrimary} innerColor={habit.color} />
                   <Text style={cardStyles.streakBadgeMiniText}>{streak}</Text>
                 </View>
               )}

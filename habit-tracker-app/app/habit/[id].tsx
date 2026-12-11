@@ -18,6 +18,7 @@ import MonthCalendar, { type DayInfo } from '../../src/components/MonthCalendar'
 import HabitFormModal from '../../src/components/HabitFormModal';
 import { saveHabitDraft } from '../../src/utils/saveHabit';
 import ScoreInfoModal from '../../src/components/ScoreInfoModal';
+import { mixColors } from '../../src/utils/color';
 
 export default function HabitDetailScreen() {
     const { t, i18n } = useTranslation();
@@ -105,6 +106,7 @@ export default function HabitDetailScreen() {
 
     const quoteIndex = habit ? getQuitQuoteIndex(habit, todayKey) : null;
     const description = quoteIndex === null ? habit?.description : t(QUIT_QUOTE_KEYS[quoteIndex]);
+    const iconBackground = habit ? mixColors(colors.surface, habit.color, 0.15) : colors.fill;
 
     const statCards = stats
         ? [
@@ -158,7 +160,7 @@ export default function HabitDetailScreen() {
             {habit && (
                 <ScrollView style={styles.container} contentContainerStyle={styles.content}>
                     <View style={styles.heroGroup}>
-                        <View style={[styles.iconBox, { backgroundColor: habit.color + '15' }]}>
+                        <View style={[styles.iconBox, { backgroundColor: iconBackground }]}>
                             <Ionicons
                                 name={habit.icon as keyof typeof Ionicons.glyphMap}
                                 size={34}

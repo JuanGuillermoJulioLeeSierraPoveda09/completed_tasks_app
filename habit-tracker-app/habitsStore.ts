@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 import { createMMKV } from 'react-native-mmkv';
-import { AVAILABLE_COLORS, OLD_COLORS } from './src/constants/habitOptions';
+import { AVAILABLE_COLORS, OLD_COLORS, REPLACED_COLORS_V4 } from './src/constants/habitOptions';
 
 const mmkv = createMMKV({ id: 'habits-storage' });
 
@@ -326,6 +326,14 @@ const migrateColorsToV3 = (state: PersistedHabitsState): PersistedHabitsState =>
     }),
 });
 
+const migrateColorsToV4 = (state: PersistedHabitsState): PersistedHabitsState => ({
+    ...state,
+    habits: (state.habits ?? []).map((habit) => {
+        const replacement = REPLACED_COLORS_V4[habit.color.toUpperCase()];
+        return replacement ? { ...habit, color: replacement } : habit;
+    }),
+});
+
 interface HabitsState {
     habits: Habit[];
     habitLogs: HabitLogs;
@@ -437,7 +445,7 @@ export const useHabitsStore = create<HabitsState>()(
         }),
         {
             name: 'habits-store-v1',
-            version: 3,
+            version: 4,
             storage: createJSONStorage(() => mmkvStorage),
             partialize: (s): PersistedHabitsState => ({
                 habits: s.habits,
@@ -449,6 +457,7 @@ export const useHabitsStore = create<HabitsState>()(
                 let state = persistedState as PersistedHabitsState;
                 if (version < 2) state = migrateToV2(state as PersistedHabitsStateV1);
                 if (version < 3) state = migrateColorsToV3(state);
+                if (version < 4) state = migrateColorsToV4(state);
                 return state;
             },
         }
