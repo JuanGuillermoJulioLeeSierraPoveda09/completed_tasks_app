@@ -19,6 +19,14 @@ export const lightColors = {
     streakSoft: '#C3EEDA',
     onStreakSoft: '#00894A',
 
+    flame: '#FF7A1A',
+    flameStart: '#FFB02E',
+    flameEnd: '#FF6B3D',
+    onFlame: '#5A2A00',
+    flameSoft: '#FFE9CF',
+    heroTop: '#FFE3C2',
+    heroMiddle: '#FFF3E4',
+
     inactive: '#E5E7EB',
     success: '#10B981',
     warning: '#F59E0B',
@@ -55,6 +63,14 @@ export const darkColors: ThemeColors = {
     primarySoft: '#0F3324',
     streakSoft: '#0F3324',
     onStreakSoft: '#00B763',
+
+    flame: '#FF7A1A',
+    flameStart: '#FFB02E',
+    flameEnd: '#FF6B3D',
+    onFlame: '#5A2A00',
+    flameSoft: '#3A2613',
+    heroTop: '#33210F',
+    heroMiddle: '#211A13',
 
     inactive: '#3A403D',
     success: '#10B981',

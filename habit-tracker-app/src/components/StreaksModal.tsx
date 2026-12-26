@@ -1,14 +1,20 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Modal } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { computeStreakStats } from '../../habitsStore';
-import MonthCalendar from './MonthCalendar';
+import { computeStreakStats, formatDateKey, parseDateKey } from '../../habitsStore';
+import MonthCalendar, { type DayInfo } from './MonthCalendar';
+import StreakFlame from './StreakFlame';
+import StreakGoalCard from './StreakGoalCard';
 import { FONTS } from '../../fonts';
+import { getStreakGoal } from '../utils/streakGoal';
 import type { WeekStart } from '../stores/settingsStore';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
+
+const GLOW_SIZE = 210;
 
 const StreaksModal = React.memo<{
   visible: boolean;
@@ -25,123 +31,227 @@ const StreaksModal = React.memo<{
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const streak = stats.loggedCurrent;
+  const { goal, progress } = getStreakGoal(streak);
+
+  const isLogged = useMemo(() => {
+    const cache = new Map<string, boolean>();
+    return (date: Date) => {
+      const key = formatDateKey(date);
+      if (key > todayKey) return false;
+      let logged = cache.get(key);
+      if (logged === undefined) {
+        logged = getDayProgress(date).done > 0;
+        cache.set(key, logged);
+      }
+      return logged;
+    };
+  }, [getDayProgress, todayKey]);
+
+  const getDayInfo = useCallback(
+    (date: Date): DayInfo => {
+      if (!isLogged(date)) return { dotColor: 'transparent' };
+      const previous = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+      const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+      return {
+        dotColor: 'transparent',
+        streak: {
+          done: true,
+          fullWeek: true,
+          isCurrentEnd: false,
+          joinLeft: isLogged(previous),
+          joinRight: isLogged(next),
+        },
+      };
+    },
+    [isLogged]
+  );
+
+  const isTodayLogged = visible && isLogged(parseDateKey(todayKey));
+
   return (
     <Modal visible={visible} animationType="slide" transparent={false} statusBarTranslucent={true} onRequestClose={onClose}>
-      <SafeAreaView style={styles.streaksContainer}>
-        <View style={styles.streaksHeader}>
-          <TouchableOpacity onPress={onClose}>
-            <Ionicons name="close" size={28} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={styles.streaksTitle}>{t('myStreaks')}</Text>
-          <View style={{ width: 28 }} />
-        </View>
+      <View style={styles.screen}>
+        <Svg style={styles.background} width="100%" height={330}>
+          <Defs>
+            <LinearGradient id="streaksBackground" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.heroTop} />
+              <Stop offset="0.5" stopColor={colors.heroMiddle} />
+              <Stop offset="1" stopColor={colors.background} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#streaksBackground)" />
+        </Svg>
 
-        <View style={styles.streaksTopBox}>
-          <View style={styles.streakCard}>
-            <Ionicons name="flame" size={56} color={colors.warning} />
-            <Text style={styles.streakLabel}>{t('loggedDays')}</Text>
-            <Text style={[styles.streakNumber, { color: colors.warning }]}>
-              {stats.loggedCurrent}
-            </Text>
-            <Text style={styles.streakSubtext}>{t('currentStreak')}</Text>
-            <View style={styles.bestBadge}>
-              <Ionicons name="trophy-outline" size={16} color={colors.warning} />
-              <Text style={styles.bestText}>{t('best')}: {stats.loggedBest}</Text>
+        <SafeAreaView style={styles.safeArea}>
+          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <View style={styles.header}>
+              <TouchableOpacity style={styles.closeButton} onPress={onClose}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </TouchableOpacity>
+              <Text style={styles.title}>{t('myStreaks')}</Text>
+              <View style={styles.headerSpacer} />
             </View>
-          </View>
-          <View style={styles.streakDivider} />
-          <View style={styles.streakCard}>
-            <Ionicons name="flame" size={56} color={colors.success} />
-            <Text style={styles.streakLabel}>{t('perfectDays')}</Text>
-            <Text style={[styles.streakNumber, { color: colors.success }]}>{stats.perfectCurrent}</Text>
-            <Text style={styles.streakSubtext}>{t('currentStreak')}</Text>
-            <View style={styles.bestBadge}>
-              <Ionicons name="trophy-outline" size={16} color={colors.success} />
-              <Text style={styles.bestText}>{t('best')}: {stats.perfectBest}</Text>
+            <View style={styles.hero}>
+              <View style={styles.heroText}>
+                <Text style={styles.streakNumber}>{streak}</Text>
+                <Text style={styles.streakLabel}>{t(streak === 1 ? 'streakDayLabel' : 'streakDaysLabel')}</Text>
+              </View>
+              <View>
+                {isTodayLogged && (
+                  <Svg style={styles.glow} width={GLOW_SIZE} height={GLOW_SIZE}>
+                    <Defs>
+                      <RadialGradient id="flameGlow" cx="50%" cy="50%" r="50%">
+                        <Stop offset="0" stopColor={colors.flameStart} stopOpacity={0.38} />
+                        <Stop offset="1" stopColor={colors.flameStart} stopOpacity={0} />
+                      </RadialGradient>
+                    </Defs>
+                    <Circle cx={GLOW_SIZE / 2} cy={GLOW_SIZE / 2} r={GLOW_SIZE / 2} fill="url(#flameGlow)" />
+                  </Svg>
+                )}
+                <StreakFlame lit={isTodayLogged} height={144} />
+              </View>
             </View>
-          </View>
-        </View>
 
-        <View style={styles.calendarSectionBox}>
-          <MonthCalendar
-            weekDayLabels={weekDayLabels}
-            weekStartsOn={weekStartsOn}
-            locale={locale}
-            todayKey={todayKey}
-            getDayProgress={getDayProgress}
-            onSelectDate={onSelectDate}
-          />
-        </View>
-      </SafeAreaView>
+            <Text style={styles.sectionTitle}>{t('calendar')}</Text>
+            <View style={[styles.card, styles.calendarCard]}>
+              <MonthCalendar
+                weekDayLabels={weekDayLabels}
+                weekStartsOn={weekStartsOn}
+                locale={locale}
+                todayKey={todayKey}
+                showDots={false}
+                getDayInfo={getDayInfo}
+                onSelectDate={onSelectDate}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>{t('streakGoal')}</Text>
+            <StreakGoalCard streak={streak} goal={goal} progress={progress} isTodayLogged={isTodayLogged} />
+
+            <Text style={styles.sectionTitle}>{t('rewards')}</Text>
+            <View style={[styles.card, styles.rewardCard]}>
+              <View style={styles.lockBox}>
+                <Ionicons name="lock-closed" size={28} color={colors.flame} />
+              </View>
+              <Text style={styles.rewardText}>{t('rewardLocked', { days: goal })}</Text>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </View>
     </Modal>
   );
 });
 
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
-    streaksContainer: {
+    screen: {
       flex: 1,
-      backgroundColor: colors.surface,
+      backgroundColor: colors.background,
     },
-    streaksHeader: {
+    background: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+    },
+    safeArea: {
+      flex: 1,
+    },
+    header: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingHorizontal: 20,
-      paddingVertical: 16,
-      borderBottomWidth: 1.3,
-      borderColor: colors.fill,
+      paddingHorizontal: 8,
+      paddingVertical: 12,
     },
-    streaksTitle: { fontSize: 17, fontFamily: FONTS.bold, color: colors.text },
-    streaksTopBox: {
-      flexDirection: 'row',
+    closeButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       backgroundColor: colors.surface,
-      paddingVertical: 20,
-      paddingHorizontal: 12,
-      paddingBottom: 40,
+      boxShadow: colors.cardShadow,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    streakCard: { 
-      alignItems: 'center', 
-      flex: 1 
+    title: {
+      fontSize: 17,
+      fontFamily: FONTS.bold,
+      color: colors.text
     },
-    streakDivider: {
-      width: 1,
-      backgroundColor: colors.border,
-      marginVertical: 8,
+    headerSpacer: {
+      width: 44
     },
-    streakLabel: { 
-      fontSize: 15, 
-      fontFamily: FONTS.bold, 
-      color: colors.text, 
-      marginTop: 8 
+    content: {
+      paddingHorizontal: 18,
+      paddingBottom: 40
     },
-    streakNumber: { 
-      fontSize: 32, 
-      fontFamily: FONTS.extraBold, 
-      marginVertical: 2 
+    hero: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingLeft: 6,
+      paddingRight: 14,
     },
-    streakSubtext: { 
-      fontSize: 13, 
-      fontFamily: FONTS.regular, 
-      color: colors.textSecondary, 
-      marginBottom: 10 
+    heroText: {
+      flexShrink: 1,
     },
-    bestBadge: {
+    streakNumber: {
+      fontSize: 92,
+      lineHeight: 104,
+      letterSpacing: -3,
+      fontFamily: FONTS.extraBold,
+      color: colors.flame,
+    },
+    streakLabel: {
+      fontSize: 20,
+      fontFamily: FONTS.extraBold,
+      color: colors.text,
+    },
+    glow: {
+      position: 'absolute',
+      left: -48,
+      top: -32,
+    },
+    sectionTitle: {
+      fontSize: 17,
+      fontFamily: FONTS.extraBold,
+      color: colors.text,
+      marginTop: 26,
+      marginBottom: 12,
+      marginLeft: 4,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: colors.cardBorder,
+      boxShadow: colors.cardShadow,
+    },
+    calendarCard: {
+      paddingVertical: 16,
+      paddingHorizontal: 14,
+    },
+    rewardCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      backgroundColor: colors.surfaceMuted,
-      borderColor: colors.fill,
-      borderRadius: 12,
-      borderWidth: 1,
-      paddingVertical: 4,
-      paddingHorizontal: 10,
-    },
-    bestText: { color: colors.text, fontFamily: FONTS.semiBold, fontSize: 14 },
-    calendarSectionBox: {
-      backgroundColor: colors.fill,
+      gap: 16,
       padding: 16,
-      paddingBottom: 200,
+    },
+    lockBox: {
+      width: 60,
+      height: 60,
+      borderRadius: 18,
+      backgroundColor: colors.flameSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    rewardText: {
+      flex: 1,
+      fontSize: 14,
+      lineHeight: 21,
+      fontFamily: FONTS.semiBold,
+      color: colors.text,
     },
   });
 

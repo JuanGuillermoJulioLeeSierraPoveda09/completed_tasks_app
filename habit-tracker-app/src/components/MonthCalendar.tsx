@@ -286,7 +286,12 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: 25,
     },
     navButton: {
-      padding: 6,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: colors.fill,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     title: {
       fontSize: 16,
