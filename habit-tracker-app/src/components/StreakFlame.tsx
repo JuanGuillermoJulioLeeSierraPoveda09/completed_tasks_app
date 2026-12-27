@@ -8,32 +8,29 @@ const INNER_TRANSFORM = 'translate(50 87) scale(-0.5 0.5) translate(-50 -92)';
 const VIEW_BOX = '18 14 64 80';
 const ASPECT = 64 / 80;
 
-type Palette = { outer: [string, string]; inner: [string, string] };
-
-const LIT: Palette = { outer: ['#FFB02E', '#FF6B3D'], inner: ['#FFE873', '#FFCB2E'] };
-const OFF_LIGHT: Palette = { outer: ['#DDE0E4', '#C6CAD0'], inner: ['#FFFFFF', '#F3F4F6'] };
-const OFF_DARK: Palette = { outer: ['#565D5A', '#434946'], inner: ['#353B38', '#2A2F2D'] };
-
 const StreakFlame = React.memo<{
   lit: boolean;
   height?: number;
   outerColor?: string;
   innerColor?: string;
 }>(({ lit, height = 16, outerColor, innerColor }) => {
-  const { isDark } = useTheme();
+  const { colors } = useTheme();
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, '');
-  const palette = lit ? LIT : isDark ? OFF_DARK : OFF_LIGHT;
+  const outer = lit ? [colors.flameStart, colors.flameEnd] : [colors.flameOffStart, colors.flameOffEnd];
+  const inner = lit
+    ? [colors.flameInnerStart, colors.flameInnerEnd]
+    : [colors.flameOffInnerStart, colors.flameOffInnerEnd];
 
   return (
     <Svg width={height * ASPECT} height={height} viewBox={VIEW_BOX}>
       <Defs>
         <LinearGradient id={`${id}outer`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={palette.outer[0]} />
-          <Stop offset="1" stopColor={palette.outer[1]} />
+          <Stop offset="0" stopColor={outer[0]} />
+          <Stop offset="1" stopColor={outer[1]} />
         </LinearGradient>
         <LinearGradient id={`${id}inner`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={palette.inner[0]} />
-          <Stop offset="1" stopColor={palette.inner[1]} />
+          <Stop offset="0" stopColor={inner[0]} />
+          <Stop offset="1" stopColor={inner[1]} />
         </LinearGradient>
       </Defs>
       <Path d={FLAME} fill={outerColor ?? `url(#${id}outer)`} />

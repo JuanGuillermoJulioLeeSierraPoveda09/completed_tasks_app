@@ -68,6 +68,7 @@ const StreaksModal = React.memo<{
   );
 
   const isTodayLogged = visible && isLogged(parseDateKey(todayKey));
+  const showKeepHint = visible && streak > 0 && !isTodayLogged && getDayProgress(parseDateKey(todayKey)).total > 0;
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} statusBarTranslucent={true} onRequestClose={onClose}>
@@ -94,8 +95,11 @@ const StreaksModal = React.memo<{
             </View>
             <View style={styles.hero}>
               <View style={styles.heroText}>
-                <Text style={styles.streakNumber}>{streak}</Text>
+                <Text style={[styles.streakNumber, !isTodayLogged && styles.streakNumberOff]}>
+                  {streak}
+                </Text>
                 <Text style={styles.streakLabel}>{t(streak === 1 ? 'streakDayLabel' : 'streakDaysLabel')}</Text>
+                {showKeepHint && <Text style={styles.keepHint}>{t('streakKeepHint')}</Text>}
               </View>
               <View>
                 {isTodayLogged && (
@@ -203,10 +207,20 @@ const createStyles = (colors: ThemeColors) =>
       fontFamily: FONTS.extraBold,
       color: colors.flame,
     },
+    streakNumberOff: {
+      color: colors.textMuted,
+    },
     streakLabel: {
       fontSize: 20,
       fontFamily: FONTS.extraBold,
       color: colors.text,
+    },
+    keepHint: {
+      fontSize: 14,
+      lineHeight: 20,
+      fontFamily: FONTS.semiBold,
+      color: colors.textSecondary,
+      marginTop: 4,
     },
     glow: {
       position: 'absolute',

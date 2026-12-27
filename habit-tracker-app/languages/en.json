@@ -69,6 +69,7 @@
     "myStreaks": "My Streaks",
     "streakDayLabel": "day streak!",
     "streakDaysLabel": "day streak!",
+    "streakKeepHint": "Log a habit today to keep it",
     "calendar": "Calendar",
     "streakGoal": "Streak goal",
     "streakGoalDay": "Day {{day}}",

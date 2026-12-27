@@ -1,15 +1,15 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { FONTS } from '../../fonts';
 import { useTheme } from '../theme/useTheme';
 import type { ThemeColors } from '../theme/colors';
 import StreakFlame from './StreakFlame';
+import StreakStripes from './StreakStripes';
 
 const NODE = 34;
 const MARKER = 40;
-const TRACK = 16;
+const TRACK = 22;
 
 const StreakGoalCard = React.memo<{
     streak: number;
@@ -35,15 +35,7 @@ const StreakGoalCard = React.memo<{
             <View style={styles.bar}>
                 <View style={styles.track} />
                 <View style={[styles.fill, { width: percent }]}>
-                    <Svg width="100%" height="100%">
-                        <Defs>
-                            <LinearGradient id="goalFill" x1="0" y1="0" x2="1" y2="0">
-                                <Stop offset="0" stopColor={colors.flameStart} />
-                                <Stop offset="1" stopColor={colors.flameEnd} />
-                            </LinearGradient>
-                        </Defs>
-                        <Rect width="100%" height="100%" fill="url(#goalFill)" />
-                    </Svg>
+                    <StreakStripes height={TRACK} />
                 </View>
 
                 <View style={[styles.node, styles.endNode]}>
@@ -106,6 +98,7 @@ const createStyles = (colors: ThemeColors) =>
             height: TRACK,
             borderTopLeftRadius: TRACK / 2,
             borderBottomLeftRadius: TRACK / 2,
+            backgroundColor: colors.flame,
             overflow: 'hidden',
         },
         node: {
@@ -135,7 +128,7 @@ const createStyles = (colors: ThemeColors) =>
             height: MARKER,
             borderRadius: MARKER / 2,
             backgroundColor: colors.surfaceElevated,
-            boxShadow: '0 4px 10px rgba(120, 60, 0, 0.18)',
+            boxShadow: colors.flameShadow,
             alignItems: 'center',
             justifyContent: 'center',
         },
