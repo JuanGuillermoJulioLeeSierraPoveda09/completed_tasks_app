@@ -14,6 +14,7 @@ export const lightColors = {
     onInverse: '#FFFFFF',
 
     primary: '#00B763',
+    primaryDark: '#00944F',
     onPrimary: '#FFFFFF',
     primarySoft: '#E6F8EF',
     streakSoft: '#C3EEDA',
@@ -66,6 +67,7 @@ export const darkColors: ThemeColors = {
     onInverse: '#111111',
 
     primary: '#00B763',
+    primaryDark: '#00944F',
     onPrimary: '#FFFFFF',
     primarySoft: '#0F3324',
     streakSoft: '#0F3324',

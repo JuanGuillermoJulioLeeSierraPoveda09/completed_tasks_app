@@ -8,6 +8,7 @@ import { computeStreakStats, formatDateKey, parseDateKey } from '../../habitsSto
 import MonthCalendar, { type DayInfo } from './MonthCalendar';
 import StreakFlame from './StreakFlame';
 import StreakGoalCard from './StreakGoalCard';
+import StreakHintCard from './StreakHintCard';
 import { FONTS } from '../../fonts';
 import { getStreakGoal } from '../utils/streakGoal';
 import type { WeekStart } from '../stores/settingsStore';
@@ -67,8 +68,10 @@ const StreaksModal = React.memo<{
     [isLogged]
   );
 
-  const isTodayLogged = visible && isLogged(parseDateKey(todayKey));
-  const showKeepHint = visible && streak > 0 && !isTodayLogged && getDayProgress(parseDateKey(todayKey)).total > 0;
+  const isTodayLogged = isLogged(parseDateKey(todayKey));
+  const showKeepHint = streak > 0 && !isTodayLogged && getDayProgress(parseDateKey(todayKey)).total > 0;
+  const heroTop = isTodayLogged ? colors.heroTop : colors.fill;
+  const heroMiddle = isTodayLogged ? colors.heroMiddle : colors.background;
 
   return (
     <Modal visible={visible} animationType="slide" transparent={false} statusBarTranslucent={true} onRequestClose={onClose}>
@@ -76,8 +79,8 @@ const StreaksModal = React.memo<{
         <Svg style={styles.background} width="100%" height={330}>
           <Defs>
             <LinearGradient id="streaksBackground" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.heroTop} />
-              <Stop offset="0.5" stopColor={colors.heroMiddle} />
+              <Stop offset="0" stopColor={heroTop} />
+              <Stop offset="0.5" stopColor={heroMiddle} />
               <Stop offset="1" stopColor={colors.background} />
             </LinearGradient>
           </Defs>
@@ -99,7 +102,6 @@ const StreaksModal = React.memo<{
                   {streak}
                 </Text>
                 <Text style={styles.streakLabel}>{t(streak === 1 ? 'streakDayLabel' : 'streakDaysLabel')}</Text>
-                {showKeepHint && <Text style={styles.keepHint}>{t('streakKeepHint')}</Text>}
               </View>
               <View>
                 {isTodayLogged && (
@@ -116,6 +118,8 @@ const StreaksModal = React.memo<{
                 <StreakFlame lit={isTodayLogged} height={144} />
               </View>
             </View>
+
+            {showKeepHint && <StreakHintCard text={t('streakKeepHint')} />}
 
             <Text style={styles.sectionTitle}>{t('calendar')}</Text>
             <View style={[styles.card, styles.calendarCard]}>
@@ -214,13 +218,6 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 20,
       fontFamily: FONTS.extraBold,
       color: colors.text,
-    },
-    keepHint: {
-      fontSize: 14,
-      lineHeight: 20,
-      fontFamily: FONTS.semiBold,
-      color: colors.textSecondary,
-      marginTop: 4,
     },
     glow: {
       position: 'absolute',
