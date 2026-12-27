@@ -70,6 +70,7 @@ const StreaksModal = React.memo<{
 
   const isTodayLogged = isLogged(parseDateKey(todayKey));
   const showKeepHint = streak > 0 && !isTodayLogged && getDayProgress(parseDateKey(todayKey)).total > 0;
+  const hintKey = streak === 0 ? 'streakZeroHint' : showKeepHint ? 'streakKeepHint' : null;
   const heroTop = isTodayLogged ? colors.heroTop : colors.fill;
   const heroMiddle = isTodayLogged ? colors.heroMiddle : colors.background;
 
@@ -119,7 +120,7 @@ const StreaksModal = React.memo<{
               </View>
             </View>
 
-            {showKeepHint && <StreakHintCard text={t('streakKeepHint')} />}
+            {hintKey && <StreakHintCard text={t(hintKey)} />}
 
             <Text style={styles.sectionTitle}>{t('calendar')}</Text>
             <View style={[styles.card, styles.calendarCard]}>

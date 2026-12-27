@@ -70,6 +70,7 @@
     "streakDayLabel": "day streak!",
     "streakDaysLabel": "day streak!",
     "streakKeepHint": "Motivation comes with the first step. Let's go!",
+    "streakZeroHint": "One habit today sets it all in motion. Let's go!",
     "calendar": "Calendar",
     "streakGoal": "Streak goal",
     "streakGoalDay": "Day {{day}}",
