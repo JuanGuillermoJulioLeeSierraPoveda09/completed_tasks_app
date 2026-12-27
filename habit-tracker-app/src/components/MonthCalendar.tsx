@@ -359,7 +359,7 @@ const createStyles = (colors: ThemeColors) =>
       left: 0,
     },
     streakJoinRight: {
-      right: 0,
+      right: -1,
     },
     streakEndLeft: {
       left: '50%',
